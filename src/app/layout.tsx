@@ -1,8 +1,8 @@
-
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+
+import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
-import Sidebar from "@/components/layout/sidebar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,26 +15,21 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Nexa Control Center | AI Agent Operating System",
+  title: "Nexa Control Center | AI Company Operating System",
   description:
-    "Nexa Control Center is an AI-powered company operating system built around AI agents, workflows, and business automation.",
+    "Nexa Labs internal control center and client portal for AI-operated digital services.",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#09090b] text-white">
-        <div className="min-h-screen md:flex">
-          <Sidebar />
-          <div className="min-w-0 flex-1">{children}</div>
-        </div>
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

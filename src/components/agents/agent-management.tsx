@@ -1,10 +1,12 @@
-
 "use client";
 
-import { useMemo, useState } from "react";
-import { agents } from "@/data/agents";
-import type { AgentCategory } from "@/types/agent";
 import Link from "next/link";
+import { useMemo, useState } from "react";
+
+import { buttonClass } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/badge";
+import type { AgentView } from "@/lib/agents/view";
+import type { AgentCategory } from "@/types/domain";
 
 const categories: Array<"All" | AgentCategory> = [
   "All",
@@ -16,27 +18,16 @@ const categories: Array<"All" | AgentCategory> = [
   "Support",
 ];
 
-const statusStyles = {
-  planned: "border-amber-500/20 bg-amber-500/10 text-amber-400",
-  inactive: "border-zinc-700 bg-zinc-800 text-zinc-400",
-  idle: "border-blue-500/20 bg-blue-500/10 text-blue-400",
-  working: "border-green-500/20 bg-green-500/10 text-green-400",
-  paused: "border-orange-500/20 bg-orange-500/10 text-orange-400",
-  error: "border-red-500/20 bg-red-500/10 text-red-400",
-};
-
-export default function AgentManagement() {
+export default function AgentManagement({ agents }: { agents: AgentView[] }) {
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] =
-    useState<"All" | AgentCategory>("All");
+  const [activeCategory, setActiveCategory] = useState<"All" | AgentCategory>("All");
 
   const filteredAgents = useMemo(() => {
     const searchText = search.trim().toLowerCase();
 
     return agents.filter((agent) => {
       const matchesCategory =
-        activeCategory === "All" ||
-        agent.category === activeCategory;
+        activeCategory === "All" || agent.category === activeCategory;
 
       const searchableContent = [
         agent.name,
@@ -49,55 +40,45 @@ export default function AgentManagement() {
         .join(" ")
         .toLowerCase();
 
-      return (
-        matchesCategory &&
-        searchableContent.includes(searchText)
-      );
+      return matchesCategory && searchableContent.includes(searchText);
     });
-  }, [search, activeCategory]);
+  }, [agents, search, activeCategory]);
 
   const countByStatus = (status: string) =>
     agents.filter((agent) => agent.status === status).length;
 
-  return (
-    <main className="min-h-screen bg-[#09090b] p-6 text-white md:p-10">
-      <header className="flex flex-col justify-between gap-5 border-b border-zinc-800 pb-8 md:flex-row md:items-center">
-        <div>
-          <p className="text-sm text-blue-400">COMPANY DEPARTMENTS</p>
+  const activeCount = agents.filter(
+    (agent) => agent.status === "idle" || agent.status === "working",
+  ).length;
 
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+  return (
+    <div>
+      <header className="flex flex-col justify-between gap-5 border-b border-zinc-800 pb-7 md:flex-row md:items-end">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-400">
+            Company departments
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">
             AI Agent Management
           </h1>
-
           <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">
-            Manage specialized AI agents, departments, responsibilities,
-            and capabilities from one workspace.
+            Manage specialized AI agents, their instructions, model configuration,
+            permissions and execution history. Configuration is persisted in
+            PostgreSQL.
           </p>
         </div>
-
-        <div className="w-fit rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3">
-          <p className="text-xs text-zinc-500">Agent system</p>
-          <p className="mt-1 text-sm font-medium text-amber-400">
-            Not connected
-          </p>
-        </div>
+        <Link href="/agents/new" className={buttonClass("primary")}>
+          + New agent
+        </Link>
       </header>
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Total agents" value={agents.length} description="Registered definitions" />
+        <Stat label="Active" value={activeCount} description="Idle or working" />
         <Stat
-          label="Total Agents"
-          value={agents.length}
-          description="Registered agent definitions"
-        />
-        <Stat
-          label="Planned"
-          value={countByStatus("planned")}
-          description="Awaiting implementation"
-        />
-        <Stat
-          label="Active"
-          value={countByStatus("working")}
-          description="Currently executing tasks"
+          label="With errors"
+          value={countByStatus("error")}
+          description="Need attention"
         />
         <Stat
           label="Departments"
@@ -106,30 +87,31 @@ export default function AgentManagement() {
         />
       </section>
 
-      <section className="mt-10">
+      <section className="mt-9">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-lg font-semibold">Company Agents</h2>
+            <h2 className="text-lg font-semibold">Company agents</h2>
             <p className="mt-1 text-sm text-zinc-500">
-              Browse and organize specialized agents.
+              Browse agents by department or capability.
             </p>
           </div>
 
           <input
             type="search"
-            placeholder="Search agents, departments, capabilities..."
+            placeholder="Search agents, departments, capabilities…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-full rounded-lg border border-zinc-800 bg-[#111114] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-blue-500 lg:max-w-md"
           />
         </div>
 
-        <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+        <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
           {categories.map((category) => (
             <button
               key={category}
+              type="button"
               onClick={() => setActiveCategory(category)}
-              className={`shrink-0 rounded-lg px-4 py-2 text-sm transition ${
+              className={`shrink-0 rounded-lg px-3.5 py-2 text-sm transition ${
                 activeCategory === category
                   ? "bg-blue-600 text-white"
                   : "border border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-white"
@@ -141,84 +123,64 @@ export default function AgentManagement() {
         </div>
       </section>
 
-      <section className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <section className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filteredAgents.map((agent) => (
           <Link
-  key={agent.id}
-  href={`/agents/${agent.id}`}
-  className="block rounded-xl border border-zinc-800 bg-[#111114] p-6 transition hover:border-blue-500/50"
->
+            key={agent.id}
+            href={`/agents/${agent.id}`}
+            className="block rounded-xl border border-zinc-800 bg-[#111114] p-5 transition hover:border-blue-500/50"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="flex size-11 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 text-lg font-semibold text-blue-400">
                 {agent.name.charAt(0)}
               </div>
-
-              <span
-                className={`rounded-full border px-3 py-1 text-xs capitalize ${
-                  statusStyles[agent.status]
-                }`}
-              >
-                {agent.status}
-              </span>
+              <StatusBadge status={agent.status} />
             </div>
 
-            <h3 className="mt-5 text-lg font-semibold">{agent.name}</h3>
-
-            <p className="mt-1 text-xs font-medium text-blue-400">
-              {agent.department}
-            </p>
-
+            <h3 className="mt-4 text-lg font-semibold">{agent.name}</h3>
+            <p className="mt-1 text-xs font-medium text-blue-400">{agent.department}</p>
             <p className="mt-2 text-xs text-zinc-500">{agent.role}</p>
-
-            <p className="mt-4 min-h-12 text-sm leading-6 text-zinc-500">
+            <p className="mt-3 line-clamp-3 min-h-12 text-sm leading-6 text-zinc-500">
               {agent.description}
             </p>
 
-            <div className="mt-5 border-t border-zinc-800 pt-4">
-              <p className="mb-3 text-xs font-medium uppercase tracking-wider text-zinc-500">
-                Capabilities
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                {agent.capabilities.map((capability) => (
-                  <span
-                    key={capability}
-                    className="rounded-md bg-zinc-800/70 px-2.5 py-1.5 text-xs text-zinc-300"
-                  >
-                    {capability}
-                  </span>
-                ))}
-              </div>
+            <div className="mt-4 flex flex-wrap gap-1.5 border-t border-zinc-800 pt-3">
+              {agent.capabilities.slice(0, 3).map((capability) => (
+                <span
+                  key={capability}
+                  className="rounded-md bg-zinc-800/70 px-2 py-1 text-[11px] text-zinc-300"
+                >
+                  {capability}
+                </span>
+              ))}
+              {agent.capabilities.length > 3 && (
+                <span className="px-1 py-1 text-[11px] text-zinc-600">
+                  +{agent.capabilities.length - 3}
+                </span>
+              )}
             </div>
 
-            <div className="mt-5 border-t border-zinc-800 pt-4">
-              <p className="text-xs text-zinc-500">
-                Model configuration
-              </p>
-              <p className="mt-2 text-sm text-zinc-300">
+            <div className="mt-3 flex items-center justify-between border-t border-zinc-800 pt-3 text-xs">
+              <span className="text-zinc-600">Model</span>
+              <span className={agent.configuration.modelProvider ? "text-zinc-300" : "text-amber-400/80"}>
                 {agent.configuration.modelProvider
-                  ? `${agent.configuration.modelProvider} / ${agent.configuration.modelName}`
+                  ? `${agent.configuration.modelProvider} / ${agent.configuration.modelName ?? "default"}`
                   : "Not configured"}
-              </p>
+              </span>
             </div>
           </Link>
         ))}
       </section>
 
       {filteredAgents.length === 0 && (
-        <div className="mt-6 rounded-xl border border-zinc-800 bg-[#111114] py-16 text-center">
+        <div className="mt-5 rounded-xl border border-zinc-800 bg-[#111114] py-16 text-center">
           <p className="font-medium">No agents found</p>
           <p className="mt-2 text-sm text-zinc-500">
             Try another search term or department.
           </p>
         </div>
       )}
-
-      <p className="mt-8 text-center text-xs text-zinc-600">
-        Agent definitions are stored locally for now. Database persistence
-        and AI execution will be implemented in later stages.
-      </p>
-    </main>
+    </div>
   );
 }
 
@@ -234,8 +196,8 @@ function Stat({
   return (
     <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5">
       <p className="text-sm text-zinc-500">{label}</p>
-      <p className="mt-3 text-3xl font-semibold">{value}</p>
-      <p className="mt-2 text-xs text-zinc-600">{description}</p>
+      <p className="mt-2 text-3xl font-semibold">{value}</p>
+      <p className="mt-1 text-xs text-zinc-600">{description}</p>
     </div>
   );
 }

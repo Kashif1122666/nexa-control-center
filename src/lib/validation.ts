@@ -1,0 +1,338 @@
+import { z } from "zod";
+
+import {
+  AGENT_CATEGORIES,
+  AGENT_STATUSES,
+  APPROVAL_STATUSES,
+  INVOICE_STATUSES,
+  KNOWLEDGE_SCOPES,
+  LEAD_STATUSES,
+  MILESTONE_STATUSES,
+  PROJECT_STATUSES,
+  PROPOSAL_STATUSES,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  TICKET_STATUSES,
+} from "@/types/domain";
+
+const trimmed = z.string().trim();
+
+const nullableString = z
+  .union([z.string(), z.null()])
+  .optional()
+  .transform((value) => {
+    if (typeof value !== "string") return null;
+    const result = value.trim();
+    return result === "" ? null : result;
+  });
+
+const optionalEmail = z
+  .union([z.string().email(), z.literal(""), z.null()])
+  .optional()
+  .transform((value) => (typeof value === "string" && value.trim() ? value.trim() : null));
+
+const optionalUrl = z
+  .union([z.string().url(), z.literal(""), z.null()])
+  .optional()
+  .transform((value) => (typeof value === "string" && value.trim() ? value.trim() : null));
+
+const optionalDate = z
+  .union([z.string(), z.null()])
+  .optional()
+  .transform((value) => {
+    if (typeof value !== "string" || !value.trim()) return null;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  });
+
+const stringList = z
+  .union([z.array(z.string()), z.string(), z.null()])
+  .optional()
+  .transform((value) => {
+    if (value === undefined) return undefined;
+    if (Array.isArray(value)) {
+      return value.map((item) => item.trim()).filter(Boolean);
+    }
+    if (typeof value === "string") {
+      return value
+        .split(/\r?\n|,/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+    return [];
+  });
+
+const optionalUuid = z
+  .union([z.string().uuid(), z.literal(""), z.null()])
+  .optional()
+  .transform((value) => (typeof value === "string" && value ? value : null));
+
+export const agentUpdateSchema = z.object({
+  name: trimmed.min(2).max(120).optional(),
+  department: trimmed.min(2).max(120).optional(),
+  category: z.enum(AGENT_CATEGORIES).optional(),
+  role: trimmed.min(2).max(200).optional(),
+  description: trimmed.min(10).max(4000).optional(),
+  systemInstructions: z.string().max(20000).optional(),
+  responsibilities: stringList,
+  capabilities: stringList,
+  tools: stringList,
+  status: z.enum(AGENT_STATUSES).optional(),
+  modelProvider: nullableString,
+  modelName: nullableString,
+  temperature: z.coerce.number().min(0).max(2).optional(),
+  maxRetries: z.coerce.number().int().min(0).max(10).optional(),
+  canAccessKnowledge: z.boolean().optional(),
+  canUseExternalTools: z.boolean().optional(),
+  canAccessClientData: z.boolean().optional(),
+  requiresApprovalForExternalActions: z.boolean().optional(),
+});
+
+export const agentCreateSchema = agentUpdateSchema.extend({
+  id: trimmed
+    .min(2)
+    .max(60)
+    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes")
+    .optional(),
+  name: trimmed.min(2).max(120),
+  department: trimmed.min(2).max(120),
+  category: z.enum(AGENT_CATEGORIES),
+  role: trimmed.min(2).max(200),
+  description: trimmed.min(10).max(4000),
+});
+
+export const agentStatusSchema = z.object({
+  status: z.enum(AGENT_STATUSES),
+});
+
+export const taskCreateSchema = z.object({
+  title: trimmed.min(3).max(200),
+  description: trimmed.min(5).max(10000),
+  priority: z.enum(TASK_PRIORITIES).default("medium"),
+  status: z.enum(TASK_STATUSES).default("backlog"),
+  assignedAgentId: nullableString,
+  projectId: optionalUuid,
+  clientId: optionalUuid,
+  dueAt: optionalDate,
+  requiresApproval: z.boolean().default(false),
+  input: z.record(z.string(), z.unknown()).nullable().optional(),
+});
+
+export const taskUpdateSchema = z.object({
+  title: trimmed.min(3).max(200).optional(),
+  description: trimmed.min(5).max(10000).optional(),
+  priority: z.enum(TASK_PRIORITIES).optional(),
+  status: z.enum(TASK_STATUSES).optional(),
+  assignedAgentId: nullableString,
+  dueAt: optionalDate,
+  requiresApproval: z.boolean().optional(),
+});
+
+export const approvalDecisionSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  note: z.string().max(2000).optional().nullable(),
+});
+
+export const clientCreateSchema = z.object({
+  name: trimmed.min(2).max(200),
+  contactName: nullableString,
+  email: optionalEmail,
+  phone: nullableString,
+  industry: nullableString,
+  website: optionalUrl,
+  status: z.enum(["active", "prospect", "archived"]).default("active"),
+  notes: nullableString,
+  portalEmail: optionalEmail,
+  portalPassword: z
+    .union([z.string().min(8).max(200), z.literal(""), z.null()])
+    .optional()
+    .transform((value) => (typeof value === "string" && value ? value : null)),
+});
+
+export const clientUpdateSchema = clientCreateSchema.partial();
+
+export const leadCreateSchema = z.object({
+  companyName: trimmed.min(2).max(200),
+  contactName: nullableString,
+  email: optionalEmail,
+  phone: nullableString,
+  industry: nullableString,
+  website: optionalUrl,
+  source: nullableString,
+  status: z.enum(LEAD_STATUSES).default("new"),
+  notes: nullableString,
+  estimatedValue: z.coerce.number().min(0).max(100_000_000).nullable().optional(),
+  assignedAgentId: nullableString,
+  followUpAt: optionalDate,
+});
+
+export const leadUpdateSchema = leadCreateSchema.partial();
+
+export const leadActivitySchema = z.object({
+  type: trimmed.min(1).max(40).default("note"),
+  note: trimmed.min(2).max(4000),
+});
+
+export const proposalCreateSchema = z.object({
+  leadId: optionalUuid,
+  clientId: optionalUuid,
+  title: trimmed.min(3).max(200),
+  scope: trimmed.min(10).max(10000),
+  deliverables: stringList,
+  price: z.coerce.number().min(0).max(100_000_000),
+  currency: trimmed.length(3).default("USD"),
+  timeline: nullableString,
+  status: z.enum(PROPOSAL_STATUSES).default("draft"),
+  validUntil: optionalDate,
+});
+
+export const projectCreateSchema = z.object({
+  clientId: z.string().uuid(),
+  name: trimmed.min(3).max(200),
+  serviceType: trimmed.min(2).max(120),
+  description: trimmed.min(10).max(10000),
+  requirements: nullableString,
+  status: z.enum(PROJECT_STATUSES).default("planning"),
+  startDate: optionalDate,
+  dueDate: optionalDate,
+  budget: z.coerce.number().min(0).max(1_000_000_000).nullable().optional(),
+  agentIds: stringList,
+});
+
+export const projectUpdateSchema = projectCreateSchema.partial().omit({ clientId: true });
+
+export const milestoneCreateSchema = z.object({
+  projectId: z.string().uuid(),
+  title: trimmed.min(2).max(200),
+  description: nullableString,
+  position: z.coerce.number().int().min(0).max(1000).default(0),
+  status: z.enum(MILESTONE_STATUSES).default("pending"),
+  dueDate: optionalDate,
+  clientVisible: z.boolean().default(true),
+});
+
+export const milestoneUpdateSchema = milestoneCreateSchema.partial().omit({ projectId: true });
+
+export const milestoneDecisionSchema = z.object({
+  decision: z.enum(["approve", "request_revision"]),
+  note: z.string().max(4000).optional().nullable(),
+});
+
+export const projectUpdatePostSchema = z.object({
+  title: trimmed.min(3).max(200),
+  body: trimmed.min(5).max(10000),
+  clientVisible: z.boolean().default(true),
+});
+
+export const deliverableCreateSchema = z.object({
+  projectId: z.string().uuid(),
+  milestoneId: optionalUuid,
+  title: trimmed.min(2).max(200),
+  description: nullableString,
+  fileUrl: optionalUrl,
+  status: z.enum(["draft", "review", "approved", "delivered"]).default("draft"),
+  clientVisible: z.boolean().default(true),
+});
+
+export const invoiceCreateSchema = z.object({
+  clientId: z.string().uuid(),
+  projectId: optionalUuid,
+  number: nullableString,
+  status: z.enum(INVOICE_STATUSES).default("draft"),
+  issueDate: optionalDate,
+  dueDate: optionalDate,
+  tax: z.coerce.number().min(0).max(1_000_000_000).default(0),
+  currency: trimmed.length(3).default("USD"),
+  notes: nullableString,
+  itemDescription: trimmed.min(2).max(500),
+  itemQuantity: z.coerce.number().positive().max(10000).default(1),
+  itemUnitPrice: z.coerce.number().min(0).max(1_000_000_000),
+});
+
+export const paymentCreateSchema = z.object({
+  invoiceId: z.string().uuid(),
+  amount: z.coerce.number().positive().max(1_000_000_000),
+  method: trimmed.min(2).max(80),
+  reference: nullableString,
+  paidAt: optionalDate,
+});
+
+export const expenseCreateSchema = z.object({
+  category: trimmed.min(2).max(80),
+  description: trimmed.min(3).max(500),
+  amount: z.coerce.number().positive().max(1_000_000_000),
+  incurredAt: optionalDate,
+  projectId: optionalUuid,
+});
+
+export const knowledgeCreateSchema = z
+  .object({
+    title: trimmed.min(3).max(200),
+    category: trimmed.min(2).max(80),
+    scope: z.enum(KNOWLEDGE_SCOPES).default("company"),
+    department: nullableString,
+    agentId: nullableString,
+    clientId: optionalUuid,
+    projectId: optionalUuid,
+    content: trimmed.min(10).max(200_000),
+    tags: stringList,
+  })
+  .refine(
+    (value) => {
+      if (value.scope === "department") return Boolean(value.department);
+      if (value.scope === "agent") return Boolean(value.agentId);
+      if (value.scope === "client") return Boolean(value.clientId);
+      if (value.scope === "project") return Boolean(value.projectId);
+      return true;
+    },
+    { message: "The selected scope requires its target field.", path: ["scope"] },
+  );
+
+export const knowledgeUpdateSchema = z.object({
+  title: trimmed.min(3).max(200).optional(),
+  category: trimmed.min(2).max(80).optional(),
+  scope: z.enum(KNOWLEDGE_SCOPES).optional(),
+  department: nullableString,
+  agentId: nullableString,
+  clientId: optionalUuid,
+  projectId: optionalUuid,
+  content: trimmed.min(10).max(200_000).optional(),
+  tags: stringList,
+});
+
+export const supportTicketSchema = z.object({
+  subject: trimmed.min(3).max(200),
+  description: trimmed.min(10).max(10000),
+  priority: z.enum(TASK_PRIORITIES).default("medium"),
+});
+
+export const ticketStatusSchema = z.object({
+  status: z.enum(TICKET_STATUSES),
+});
+
+export const messageCreateSchema = z.object({
+  conversationId: z.string().uuid(),
+  body: trimmed.min(1).max(10000),
+});
+
+export const messageBodySchema = z.object({
+  body: trimmed.min(1).max(10000),
+});
+
+export const conversationCreateSchema = z.object({
+  subject: trimmed.min(3).max(200),
+  projectId: optionalUuid,
+  body: trimmed.min(1).max(10000),
+});
+
+export const approvalDecisionUpdateSchema = z.object({
+  status: z.enum(APPROVAL_STATUSES),
+  note: z.string().max(2000).optional().nullable(),
+});
+
+export type AgentUpdateInput = z.infer<typeof agentUpdateSchema>;
+export type TaskCreateInput = z.infer<typeof taskCreateSchema>;
+export type ClientCreateInput = z.infer<typeof clientCreateSchema>;
+export type LeadCreateInput = z.infer<typeof leadCreateSchema>;
+export type ProjectCreateInput = z.infer<typeof projectCreateSchema>;
+export type MilestoneCreateInput = z.infer<typeof milestoneCreateSchema>;
