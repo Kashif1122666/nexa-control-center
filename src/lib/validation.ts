@@ -19,37 +19,35 @@ const trimmed = z.string().trim();
 
 const nullableString = z
   .union([z.string(), z.null()])
-  .optional()
   .transform((value) => {
     if (typeof value !== "string") return null;
     const result = value.trim();
     return result === "" ? null : result;
-  });
+  })
+  .optional();
 
 const optionalEmail = z
   .union([z.string().email(), z.literal(""), z.null()])
-  .optional()
-  .transform((value) => (typeof value === "string" && value.trim() ? value.trim() : null));
+  .transform((value) => (typeof value === "string" && value.trim() ? value.trim() : null))
+  .optional();
 
 const optionalUrl = z
   .union([z.string().url(), z.literal(""), z.null()])
-  .optional()
-  .transform((value) => (typeof value === "string" && value.trim() ? value.trim() : null));
+  .transform((value) => (typeof value === "string" && value.trim() ? value.trim() : null))
+  .optional();
 
 const optionalDate = z
   .union([z.string(), z.null()])
-  .optional()
   .transform((value) => {
     if (typeof value !== "string" || !value.trim()) return null;
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  });
+  })
+  .optional();
 
 const stringList = z
   .union([z.array(z.string()), z.string(), z.null()])
-  .optional()
   .transform((value) => {
-    if (value === undefined) return undefined;
     if (Array.isArray(value)) {
       return value.map((item) => item.trim()).filter(Boolean);
     }
@@ -60,12 +58,13 @@ const stringList = z
         .filter(Boolean);
     }
     return [];
-  });
+  })
+  .optional();
 
 const optionalUuid = z
   .union([z.string().uuid(), z.literal(""), z.null()])
-  .optional()
-  .transform((value) => (typeof value === "string" && value ? value : null));
+  .transform((value) => (typeof value === "string" && value ? value : null))
+  .optional();
 
 export const agentUpdateSchema = z.object({
   name: trimmed.min(2).max(120).optional(),
@@ -73,7 +72,10 @@ export const agentUpdateSchema = z.object({
   category: z.enum(AGENT_CATEGORIES).optional(),
   role: trimmed.min(2).max(200).optional(),
   description: trimmed.min(10).max(4000).optional(),
-  systemInstructions: z.string().max(20000).optional(),
+  systemInstructions: z
+    .union([z.string().max(20000), z.null()])
+    .transform((value) => value ?? "")
+    .optional(),
   responsibilities: stringList,
   capabilities: stringList,
   tools: stringList,

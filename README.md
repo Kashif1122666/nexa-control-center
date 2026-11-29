@@ -1,36 +1,183 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nexa Labs — Control Center & Client Portal
 
-## Getting Started
+An internal operating system for an AI-operated digital services company, plus a
+separate, tenant-scoped client portal. The control center manages agents, tasks,
+projects, clients, leads, proposals, finance, knowledge and approvals. The portal
+shows clients only their own real project progress, milestones, invoices,
+messages and support tickets.
 
-First, run the development server:
+> **Resuming development?** Read [`docs/DEVELOPMENT_PROGRESS.md`](docs/DEVELOPMENT_PROGRESS.md)
+> first. It records the current state, decisions, known gaps and the exact next task.
+
+## Stack
+
+- Next.js 16 (App Router, Server Components) + React 19
+- TypeScript (strict) and Tailwind CSS 4
+- PostgreSQL via Drizzle ORM — a real server through `DATABASE_URL`, or an
+  embedded PostgreSQL-compatible database (PGlite) for local development
+- Zod validation at every API boundary
+- Inngest for optional cron/event workflows
+- Provider-independent AI gateway (OpenAI, Anthropic, Gemini, OpenAI-compatible,
+  plus an explicitly-labelled development simulation adapter)
+- Vitest for unit and database integration tests
+
+## Quick start
 
 ```bash
+npm install
+cp .env.example .env.local   # optional for local development
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://127.0.0.1:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+On first boot the app creates the embedded database in `.data/nexa`, applies
+migrations and seeds the 13 agent definitions. In development it also creates:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Area | Email | Password |
+| --- | --- | --- |
+| Control center (founder) | `founder@nexalabs.local` | `nexa-dev-password` |
+| Client portal (sample client) | `client@nexalabs.local` | `nexa-dev-client` |
 
-## Learn More
+These development credentials are never created when `NODE_ENV=production`.
+Set `FOUNDER_EMAIL` and `FOUNDER_PASSWORD` before deploying. Set
+`SEED_DEMO_DATA=false` to skip the sample client/project data.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server on `127.0.0.1:3000` |
+| `npm run build` | Production build (works offline; no external font fetch) |
+| `npm start` | Start the production server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript without emitting |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run db:seed` | Apply migrations and seed an existing/empty database |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture
 
-## Deploy on Vercel
+```text
+src/
+  app/
+    (internal)/        Internal control center (founder/staff only)
+    portal/            Separate client portal (client role only)
+    api/               43 route handlers; every mutation is authenticated
+  components/          UI primitives and feature components
+  db/                  Drizzle schema, connection factory, migrations, seed
+  lib/
+    agents/            Agent service, execution engine, permissions
+    ai/                Provider-independent AI gateway and adapters
+    auth/              Sessions, password hashing, guards, rate limiting
+    projects/          Project service and real milestone-based progress
+    portal/            Tenant-scoped client portal queries and mutations
+    workflows/         Workflow catalog, runner, Inngest functions
+    ...                Domain services for tasks, clients, leads, finance, etc.
+  types/               Shared domain vocabulary and agent model
+drizzle/               SQL migrations (applied automatically on boot)
+docs/                  Development progress and continuation notes
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Key boundaries:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Server components read through domain services; browser code never talks to
+  the database.
+- All model calls go through `src/lib/ai/gateway.ts`. Agent code never imports a
+  provider SDK directly.
+- The database is the source of truth for agents. `src/data/agents.ts` is only
+  the initial seed (13 definitions).
+- Portal progress is derived from milestone states, never stored as a fabricated
+  percentage.
+
+## Agent configuration
+
+Each agent profile (`/agents/[id]`) includes an editable configuration form for:
+
+- Identity: name, department, category, role, description and system instructions
+- Responsibilities and capabilities
+- Model provider and model name
+- Temperature and maximum retries
+- Permissions: knowledge access, external tools, client data, approval for
+  external actions
+- Granted tools from the read-only tool catalog
+
+Changes are validated server-side, persisted in PostgreSQL and recorded in the
+audit log. API keys remain in server environment variables and are never sent to
+the browser.
+
+## AI gateway
+
+Configure one or more providers in `.env.local`:
+
+- `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`
+- `OPENAI_COMPATIBLE_BASE_URL` / `OPENAI_COMPATIBLE_API_KEY`
+- `ALLOW_SIMULATED_AI=true` only for development/tests
+
+If an agent has no provider, task execution fails honestly and records the error
+in `agent_executions`; it never returns a fabricated AI response. External
+actions (email, deployment, payments) are listed in the permission catalog but
+are deliberately not executable until a dedicated integration and approval flow
+exist.
+
+## Database
+
+- Default: embedded PGlite at `.data/nexa` (no server required).
+- Production: set `DATABASE_URL` to a PostgreSQL connection string. The same
+  Drizzle schema and SQL migrations are used.
+- Migrations in `drizzle/` are applied transactionally and tracked in
+  `_nexa_migrations` on startup.
+- `npm run db:seed` bootstraps an empty database explicitly.
+
+Never run destructive database commands against production. Back up before
+applying schema changes.
+
+## Security model
+
+- HTTP-only, SameSite=Lax session cookies backed by hashed session tokens in the
+  database; sessions expire after 7 days.
+- Passwords hashed with scrypt (salted, constant-time comparison).
+- Role-based guards (`founder`, `staff`, `client`) enforced on the server for
+  pages and API routes.
+- Every portal query is scoped by the authenticated user's `clientId`; clients
+  cannot read another tenant's project, invoice, message or ticket.
+- Client-visible flags gate milestones, deliverables and project updates.
+  Draft invoices are not shown in the portal.
+- Same-origin checks protect cookie-authenticated mutations against CSRF.
+- Audit logs record authentication, agent changes, workflow runs, approvals,
+  financial changes and portal actions.
+- Login attempts are rate limited. The current limiter is in-memory and
+  per-process; replace it with a shared store before running multiple instances.
+
+## Testing
+
+```bash
+npm test
+```
+
+The suite covers the agent seed model, permissions, task state transitions,
+validation (including partial-update safety), real milestone progress, password
+hashing, agent configuration persistence, portal tenant isolation, draft-invoice
+hiding, and honest handling of missing AI providers. Integration tests use an
+isolated in-memory PGlite database.
+
+CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and a production build
+on every push to `main` and on pull requests.
+
+## Current scope and deliberate gaps
+
+Implemented: dashboard, agents and configuration, AI gateway, task execution and
+approvals, projects/milestones/deliverables, clients, leads, proposals (accepting
+a proposal creates a project), finance, knowledge, messages, support, analytics,
+workflows, notifications, audit logs, internal auth and the client portal.
+
+Not yet implemented or not verified in this environment:
+
+- Real provider calls (no credentials configured here); failure handling is tested.
+- Inngest scheduling against a live Inngest deployment.
+- Email, payment, deployment and other external-action integrations.
+- A first-class "Order" entity (accepted proposals currently create projects).
+- Password reset / client self-service onboarding.
+- A shared (multi-instance) rate limiter.
+
+See `docs/DEVELOPMENT_PROGRESS.md` for details and the exact next steps.

@@ -6,7 +6,11 @@
     "dev": "NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--no-node-snapshot next dev -p 3000 -H 127.0.0.1",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",

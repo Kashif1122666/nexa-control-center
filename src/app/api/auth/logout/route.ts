@@ -4,10 +4,11 @@ import {
   getSessionUser,
   SESSION_COOKIE,
 } from "@/lib/auth/session";
-import { getClientIp, handleApiError, ok } from "@/lib/http";
+import { assertSameOrigin, getClientIp, handleApiError, ok } from "@/lib/http";
 
 export async function POST(request: Request) {
   try {
+    assertSameOrigin(request);
     const user = await getSessionUser();
     await destroyCurrentSession();
 

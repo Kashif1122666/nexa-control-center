@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 
 import { getDb } from "@/db/client";
 import {
@@ -59,9 +59,14 @@ export async function getPortalOverview(clientId: string) {
     })
     .from(milestones)
     .where(
-      inArray(
-        milestones.projectId,
-        projectRows.length > 0 ? projectRows.map((project) => project.id) : ["00000000-0000-0000-0000-000000000000"],
+      and(
+        eq(milestones.clientVisible, true),
+        inArray(
+          milestones.projectId,
+          projectRows.length > 0
+            ? projectRows.map((project) => project.id)
+            : ["00000000-0000-0000-0000-000000000000"],
+        ),
       ),
     );
 
@@ -78,7 +83,7 @@ export async function getPortalOverview(clientId: string) {
   const invoiceRows = await db
     .select()
     .from(invoices)
-    .where(eq(invoices.clientId, clientId))
+    .where(and(eq(invoices.clientId, clientId), ne(invoices.status, "draft")))
     .orderBy(desc(invoices.createdAt));
 
   const paidRows = await db
@@ -274,7 +279,7 @@ export async function getPortalInvoices(clientId: string) {
   const rows = await db
     .select()
     .from(invoices)
-    .where(eq(invoices.clientId, clientId))
+    .where(and(eq(invoices.clientId, clientId), ne(invoices.status, "draft")))
     .orderBy(desc(invoices.createdAt));
 
   const paidRows = await db

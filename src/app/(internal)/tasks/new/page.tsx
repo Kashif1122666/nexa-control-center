@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 
 import { ApiForm } from "@/components/ui/api-form";
 import { Field, PageHeader, inputClass } from "@/components/ui/card";

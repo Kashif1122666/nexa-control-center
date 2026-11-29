@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, sql } from "drizzle-orm";
 
 import { ApiForm } from "@/components/ui/api-form";
 import { Badge, StatusBadge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
 import {
   Card,
   CardHeader,
@@ -15,7 +14,7 @@ import {
   Th,
 } from "@/components/ui/card";
 import { getDb } from "@/db/client";
-import { clients, projects, users } from "@/db/schema";
+import { clients } from "@/db/schema";
 import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";

@@ -1,5 +1,5 @@
 import { requireApiInternal } from "@/lib/auth/guards";
-import { handleApiError, ok, readJson } from "@/lib/http";
+import { assertSameOrigin, handleApiError, ok, readJson } from "@/lib/http";
 import { deleteKnowledgeDocument, updateKnowledgeDocument } from "@/lib/knowledge/service";
 import { knowledgeUpdateSchema } from "@/lib/validation";
 
@@ -17,8 +17,9 @@ export async function PATCH(request: Request, context: Context) {
   }
 }
 
-export async function DELETE(_request: Request, context: Context) {
+export async function DELETE(request: Request, context: Context) {
   try {
+    assertSameOrigin(request);
     const actor = await requireApiInternal();
     const { id } = await context.params;
     const deleted = await deleteKnowledgeDocument(id, actor);

@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike } from "drizzle-orm";
 
 import { getDb } from "@/db/client";
 import { agents, clients, projects, tasks } from "@/db/schema";

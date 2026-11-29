@@ -10,7 +10,6 @@ import {
   CardHeader,
   Field,
   PageHeader,
-  ProgressBar,
   TableWrap,
   Td,
   Th,

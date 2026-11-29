@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 
 import { ApiButton, ApiForm } from "@/components/ui/api-form";
 import { Badge, StatusBadge } from "@/components/ui/badge";
