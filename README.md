@@ -17,8 +17,8 @@ messages and support tickets.
   embedded PostgreSQL-compatible database (PGlite) for local development
 - Zod validation at every API boundary
 - Inngest for optional cron/event workflows
-- Provider-independent AI gateway (OpenAI, Anthropic, Gemini, OpenAI-compatible,
-  plus an explicitly-labelled development simulation adapter)
+- Provider-independent AI gateway (OpenAI, OpenRouter, Anthropic, Gemini,
+  OpenAI-compatible, plus an explicitly-labelled development simulation adapter)
 - Vitest for unit and database integration tests
 
 ## Quick start
@@ -110,9 +110,14 @@ the browser.
 
 Configure one or more providers in `.env.local`:
 
+- `OPENROUTER_API_KEY` (one key for hundreds of models; choose a model per agent)
 - `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`
 - `OPENAI_COMPATIBLE_BASE_URL` / `OPENAI_COMPATIBLE_API_KEY`
 - `ALLOW_SIMULATED_AI=true` only for development/tests
+
+The agent configuration form loads the live OpenRouter model catalogue, so any
+hosted model slug can be selected while remaining free text. Models are shown
+with a `(free)` marker; paid models require credits on the OpenRouter account.
 
 If an agent has no provider, task execution fails honestly and records the error
 in `agent_executions`; it never returns a fabricated AI response. External

@@ -1,6 +1,6 @@
 # Nexa Labs — Development Progress
 
-Last updated: **2026-11-29**
+Last updated: **2026-11-30**
 Repository: `/home/kashif/nexa-control-center-backup`
 Branch: `main`
 Last commit before this session: `7deb9c7 feat: build Nexa Labs core platform architecture`
@@ -341,3 +341,27 @@ tests and build on pushes/PRs. The immediate next task is **step 1 above: replac
 the in-memory rate limiter with a shared store and migration**. If a real provider
 credential becomes available, prioritize step 2 and record the verified result
 here. Update this document whenever a milestone is completed.
+
+## 14. 2026-11-30 — provider and environment integration milestone
+
+- Development now runs against a managed Neon PostgreSQL instance via
+  `DATABASE_URL` (the embedded PGlite path remains the zero-setup fallback).
+- `src/db/client.ts` raises Node's Happy Eyeballs attempt timeout, because the
+  250 ms default aborted cross-region handshakes with `ETIMEDOUT`. Migrations
+  now run inside a real single-connection transaction in PostgreSQL mode.
+- `npm run db:seed` loads `.env.local` through `tsx --env-file-if-exists`.
+- Inngest event and signing keys are configured; `/api/inngest` rejects
+  unsigned requests, confirming signature verification is active.
+- OpenRouter is a first-class provider (`src/lib/ai/providers/openrouter.ts`)
+  with `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, and optional attribution
+  headers. The gateway's model fallback is now provider-specific rather than
+  reading `OPENAI_MODEL` for every adapter.
+- Added a cached OpenRouter catalogue (`src/lib/ai/models.ts`) exposed through
+  the internal `GET /api/ai/models` route. The agent profile model field is a
+  datalist, so any of the live models can be selected while remaining free text.
+  Free models are marked; paid models need credits on the OpenRouter account.
+- `.env.example` is secret-free and safe to push. Real values exist only in the
+  git-ignored `.env.local`.
+- Verified: typecheck, lint, 53 tests, founder and client portal sign-in, all
+  main pages, migrations and seed against Neon, and a live OpenRouter
+  chat-completion request (free-tier model).

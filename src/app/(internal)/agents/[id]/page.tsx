@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { desc, eq, sql } from "drizzle-orm";
 
 import { ApiButton, ApiForm } from "@/components/ui/api-form";
+import { ModelNameField } from "@/components/agents/model-name-field";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -249,13 +250,7 @@ export default async function AgentProfilePage({ params }: Props) {
                     ))}
                   </select>
                 </Field>
-                <Field label="Model name" hint="Empty uses the provider default.">
-                  <input
-                    name="modelName"
-                    defaultValue={agent.modelName ?? ""}
-                    className={inputClass}
-                  />
-                </Field>
+                <ModelNameField defaultValue={agent.modelName} />
                 <Field label="Temperature">
                   <input
                     name="temperature"

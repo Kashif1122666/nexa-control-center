@@ -22,6 +22,7 @@ const ENV_CHECKS: Array<{ key: string; label: string; hint: string }> = [
   { key: "DATABASE_URL", label: "PostgreSQL URL", hint: "Use PostgreSQL instead of embedded PGlite." },
   { key: "PGLITE_DATA_DIR", label: "PGlite data dir", hint: "Local embedded database location." },
   { key: "OPENAI_API_KEY", label: "OpenAI key", hint: "Server-side only." },
+  { key: "OPENROUTER_API_KEY", label: "OpenRouter key", hint: "Server-side only." },
   { key: "ANTHROPIC_API_KEY", label: "Anthropic key", hint: "Server-side only." },
   { key: "GEMINI_API_KEY", label: "Gemini key", hint: "Server-side only." },
   { key: "OPENAI_COMPATIBLE_BASE_URL", label: "OpenAI-compatible base URL", hint: "For self-hosted or other providers." },

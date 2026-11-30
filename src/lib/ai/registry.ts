@@ -9,10 +9,12 @@ import {
   openaiAdapter,
   openAICompatibleAdapter,
 } from "@/lib/ai/providers/openai";
+import { openRouterAdapter } from "@/lib/ai/providers/openrouter";
 import { simulatedAdapter } from "@/lib/ai/providers/simulated";
 
 const adapters: ProviderAdapter[] = [
   openaiAdapter,
+  openRouterAdapter,
   anthropicAdapter,
   geminiAdapter,
   openAICompatibleAdapter,

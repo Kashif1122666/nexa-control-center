@@ -26,6 +26,7 @@ export type CompletionResult = {
 
 export type ProviderId =
   | "openai"
+  | "openrouter"
   | "anthropic"
   | "gemini"
   | "openai-compatible"

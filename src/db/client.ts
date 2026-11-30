@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
@@ -11,15 +12,29 @@ import * as schema from "@/db/schema";
 
 export type Database = PgDatabase<never, typeof schema>;
 
+export type DbTransaction = {
+  query: (statement: string) => Promise<Record<string, unknown>[]>;
+  exec: (statement: string) => Promise<void>;
+};
+
 export type DbHandle = {
   db: Database;
   mode: "pglite" | "postgres";
   query: (statement: string) => Promise<Record<string, unknown>[]>;
   exec: (statement: string) => Promise<void>;
+  /** Run a unit of work on one connection inside a real transaction. */
+  transaction: <T>(fn: (tx: DbTransaction) => Promise<T>) => Promise<T>;
   close: () => Promise<void>;
 };
 
 const MIGRATIONS_DIR = path.join(process.cwd(), "drizzle");
+
+// Node's Happy Eyeballs default (250ms) can abort every address before a TCP
+// handshake to a remote/managed PostgreSQL instance completes, which surfaces
+// as ETIMEDOUT. Give remote connections enough time to be established.
+net.setDefaultAutoSelectFamilyAttemptTimeout(
+  Number(process.env.DB_CONNECT_ATTEMPT_TIMEOUT_MS ?? "5000"),
+);
 
 function splitStatements(source: string): string[] {
   return source
@@ -28,7 +43,9 @@ function splitStatements(source: string): string[] {
     .filter(Boolean);
 }
 
-export async function runMigrations(handle: Pick<DbHandle, "exec" | "query">): Promise<void> {
+export async function runMigrations(
+  handle: Pick<DbHandle, "exec" | "query" | "transaction">,
+): Promise<void> {
   await handle.exec(`
     CREATE TABLE IF NOT EXISTS "_nexa_migrations" (
       "id" text PRIMARY KEY,
@@ -57,18 +74,17 @@ export async function runMigrations(handle: Pick<DbHandle, "exec" | "query">): P
       fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8"),
     );
 
-    await handle.exec("BEGIN");
     try {
-      for (const statement of statements) {
-        await handle.exec(statement);
-      }
-      await handle.exec(
-        `INSERT INTO "_nexa_migrations" ("id") VALUES ('${file.replace(/'/g, "''")}')`,
-      );
-      await handle.exec("COMMIT");
+      await handle.transaction(async (tx) => {
+        for (const statement of statements) {
+          await tx.exec(statement);
+        }
+        await tx.exec(
+          `INSERT INTO "_nexa_migrations" ("id") VALUES ('${file.replace(/'/g, "''")}')`,
+        );
+      });
       console.info(`[db] applied migration ${file}`);
     } catch (error) {
-      await handle.exec("ROLLBACK");
       throw new Error(`Migration ${file} failed: ${(error as Error).message}`, {
         cause: error,
       });
@@ -100,6 +116,26 @@ async function createPgliteHandle(): Promise<DbHandle> {
     exec: async (statement) => {
       await client.exec(statement);
     },
+    transaction: async (fn) => {
+      await client.exec("BEGIN");
+      try {
+        const result = await fn({
+          query: async (statement) => {
+            const queryResult =
+              await client.query<Record<string, unknown>>(statement);
+            return queryResult.rows;
+          },
+          exec: async (statement) => {
+            await client.exec(statement);
+          },
+        });
+        await client.exec("COMMIT");
+        return result;
+      } catch (error) {
+        await client.exec("ROLLBACK").catch(() => undefined);
+        throw error;
+      }
+    },
     close: async () => {
       await client.close();
     },
@@ -127,6 +163,28 @@ async function createPostgresHandle(connectionString: string): Promise<DbHandle>
     },
     exec: async (statement) => {
       await pool.query(statement);
+    },
+    transaction: async (fn) => {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const result = await fn({
+          query: async (statement) => {
+            const queryResult = await client.query(statement);
+            return queryResult.rows as Record<string, unknown>[];
+          },
+          exec: async (statement) => {
+            await client.query(statement);
+          },
+        });
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
     },
     close: async () => {
       await pool.end();

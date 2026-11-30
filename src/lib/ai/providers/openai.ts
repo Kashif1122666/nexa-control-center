@@ -18,6 +18,7 @@ type CompatibleOptions = {
   apiKeyEnv: string;
   baseUrlEnv: string;
   apiKeyOptional?: boolean;
+  extraHeaders?: () => Record<string, string>;
 };
 
 /**
@@ -50,8 +51,7 @@ export function createOpenAICompatibleAdapter(
         );
       }
 
-      const model =
-        request.model || process.env.OPENAI_MODEL || options.defaultModel;
+      const model = request.model || options.defaultModel;
       const timeoutMs = request.timeoutMs ?? 60_000;
 
       const payload = await postJson(
@@ -62,6 +62,7 @@ export function createOpenAICompatibleAdapter(
           headers: {
             "content-type": "application/json",
             ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+            ...(options.extraHeaders?.() ?? {}),
           },
           body: JSON.stringify({
             model,
@@ -119,7 +120,7 @@ export const openaiAdapter = createOpenAICompatibleAdapter({
   id: "openai",
   label: "OpenAI",
   docs: "https://platform.openai.com/docs/api-reference/chat",
-  defaultModel: "gpt-4.1-mini",
+  defaultModel: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
   baseUrl: () => process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
   apiKey: () => process.env.OPENAI_API_KEY ?? null,
   apiKeyEnv: "OPENAI_API_KEY",
