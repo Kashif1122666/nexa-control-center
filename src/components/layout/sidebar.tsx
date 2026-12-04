@@ -23,6 +23,7 @@ const groups: Array<{ label: string; items: NavItem[] }> = [
     label: "Business",
     items: [
       { label: "Projects", href: "/projects" },
+      { label: "Web deliverables", href: "/artifacts" },
       { label: "Clients", href: "/clients" },
       { label: "Leads", href: "/leads" },
       { label: "Proposals", href: "/proposals" },

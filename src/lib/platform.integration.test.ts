@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { runTask } from "@/lib/agents/execute";
 import { getAgent, updateAgent } from "@/lib/agents/service";
+import { listArtifacts, listProjectArtifacts } from "@/lib/artifacts/service";
 import { computeProjectProgress } from "@/lib/projects/progress";
 import {
   getPortalInvoices,
@@ -235,6 +236,25 @@ describe("client portal scoping", () => {
     expect(titles).toContain("Published card");
     expect(titles).not.toContain("Draft card");
     expect(titles).not.toContain("Other tenant card");
+  });
+
+  it("exposes drafts and context to internal artifact listings", async () => {
+    const [demoProject] = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.clientId, demoClient.id))
+      .limit(1);
+
+    const projectRows = await listProjectArtifacts(demoProject!.id);
+    const projectTitles = projectRows.map((row) => row.title);
+    expect(projectTitles).toContain("Draft card");
+    expect(projectTitles).toContain("Published card");
+
+    const allRows = await listArtifacts();
+    const draft = allRows.find((row) => row.artifact.title === "Draft card");
+    expect(draft).toBeTruthy();
+    expect(draft!.projectName).toBe(demoProject!.name);
+    expect(draft!.clientName).toBe(demoClient.name);
   });
 });
 

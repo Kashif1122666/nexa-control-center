@@ -421,5 +421,10 @@ with a real artifact pipeline.
   project (drafts and other tenants are excluded and covered by a test).
 - Task detail page gained a **Web deliverable** card: generate, list, inline
   preview (sandboxed iframe), download, publish/unpublish and a public link.
+- Founder/staff visibility: a **Web deliverables** page at `/artifacts` lists
+  every page across clients and projects (drafts included), and the internal
+  project page has a **Web pages** card that can generate for that project and
+  manage drafts/published pages in place. Publishing is what makes a page
+  reachable at `/s/<slug>`; drafts remain visible only to internal users.
 - Tests added for escaping, URL-scheme filtering, vCard output, both renderers,
   JSON extraction, and portal artifact isolation (10 new tests, 73 total).

@@ -139,6 +139,10 @@ self-contained, script-free HTML page:
 
 - Drafts preview at `/api/artifacts/<id>/preview` (staff session required).
 - **Publish** exposes an unguessable public page at `/s/<slug>` for clients.
+- Founder/staff can manage every page from **Web deliverables** in the sidebar
+  (`/artifacts`); the internal project page also has a **Web pages** card that
+  generates for that project. Both include drafts; clients only see published
+  pages on their portal project page.
 - Stored in `web_artifacts` with the spec, rendered HTML, task, project and client.
 - Model output is always escaped and rendered deterministically — it is never
   executed as raw markup. Pages are served under a sandbox CSP in addition.

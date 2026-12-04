@@ -194,6 +194,32 @@ export async function listTaskArtifacts(taskId: string) {
     .orderBy(desc(webArtifacts.createdAt));
 }
 
+/** Internal view: every artifact for a project, drafts included. */
+export async function listProjectArtifacts(projectId: string) {
+  const db = await getDb();
+  return db
+    .select()
+    .from(webArtifacts)
+    .where(eq(webArtifacts.projectId, projectId))
+    .orderBy(desc(webArtifacts.createdAt));
+}
+
+/** Internal view: all artifacts across projects and clients, drafts included. */
+export async function listArtifacts() {
+  const db = await getDb();
+  return db
+    .select({
+      artifact: webArtifacts,
+      projectName: projects.name,
+      clientName: clients.name,
+    })
+    .from(webArtifacts)
+    .leftJoin(projects, eq(projects.id, webArtifacts.projectId))
+    .leftJoin(clients, eq(clients.id, webArtifacts.clientId))
+    .orderBy(desc(webArtifacts.createdAt))
+    .limit(200);
+}
+
 export async function getArtifact(id: string) {
   const db = await getDb();
   const [row] = await db

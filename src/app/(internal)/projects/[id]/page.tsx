@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { asc, desc, eq } from "drizzle-orm";
 
 import { ApiForm } from "@/components/ui/api-form";
+import { ArtifactList } from "@/components/artifacts/artifact-list";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import {
@@ -26,8 +27,11 @@ import {
   tasks,
 } from "@/db/schema";
 import { formatCurrency, formatDate, formatRelative } from "@/lib/format";
+import { listProjectArtifacts } from "@/lib/artifacts/service";
 import { computeProjectProgress, nextMilestone } from "@/lib/projects/progress";
 import {
+  ARTIFACT_KIND_LABELS,
+  ARTIFACT_KINDS,
   MILESTONE_LABELS,
   MILESTONE_STATUSES,
   PROJECT_STATUSES,
@@ -64,6 +68,8 @@ export default async function ProjectDetailPage({ params }: Props) {
     .from(deliverables)
     .where(eq(deliverables.projectId, id))
     .orderBy(desc(deliverables.createdAt));
+
+  const artifactRows = await listProjectArtifacts(id);
 
   const updateRows = await db
     .select()
@@ -281,6 +287,67 @@ export default async function ProjectDetailPage({ params }: Props) {
                 ))}
               </ul>
             )}
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Web pages"
+              description="Generated digital business cards and websites. Drafts are internal; publish to expose an unguessable /s/ link clients can open."
+            />
+
+            <ApiForm
+              action="/api/artifacts"
+              submitLabel="Generate page"
+              pendingLabel="Generating page…"
+              successMessage="Web page generated."
+              resetOnSuccess
+              variant="secondary"
+              className="mt-4"
+            >
+              <input type="hidden" name="projectId" value={project.id} />
+              {project.clientId && (
+                <input type="hidden" name="clientId" value={project.clientId} />
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Type">
+                  <select name="kind" className={inputClass} defaultValue="business_card">
+                    {ARTIFACT_KINDS.map((kind) => (
+                      <option key={kind} value={kind}>
+                        {ARTIFACT_KIND_LABELS[kind]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Title">
+                  <input
+                    name="title"
+                    required
+                    minLength={2}
+                    defaultValue={`${project.name} page`}
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+              <Field
+                label="Brief"
+                hint="Brand, services, colours and contact details. The agent writes the copy; the server renders escaped HTML."
+              >
+                <textarea
+                  name="brief"
+                  required
+                  minLength={10}
+                  rows={4}
+                  defaultValue={project.description ?? ""}
+                  className={inputClass}
+                />
+              </Field>
+            </ApiForm>
+
+            <ArtifactList
+              artifacts={artifactRows}
+              previewFirst
+              emptyMessage="No web pages for this project yet. Generate one above."
+            />
           </Card>
 
           <Card>
