@@ -10,7 +10,7 @@ import { postJson, readNumber } from "@/lib/ai/providers/shared";
 export const geminiAdapter: ProviderAdapter = {
   id: "gemini",
   label: "Google Gemini",
-  defaultModel: "gemini-2.5-flash",
+  defaultModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
   docs: "https://ai.google.dev/api/generate-content",
   isConfigured: () => Boolean(process.env.GEMINI_API_KEY),
   missingConfig: () => (process.env.GEMINI_API_KEY ? [] : ["GEMINI_API_KEY"]),
@@ -25,7 +25,7 @@ export const geminiAdapter: ProviderAdapter = {
     }
 
     const model =
-      request.model || process.env.GEMINI_MODEL || "gemini-2.5-flash";
+      request.model || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const systemText = request.messages
       .filter((message) => message.role === "system")
       .map((message) => message.content)

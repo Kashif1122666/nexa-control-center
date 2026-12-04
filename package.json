@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "ai:check": "tsx --env-file-if-exists=.env.local scripts/check-ai.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",

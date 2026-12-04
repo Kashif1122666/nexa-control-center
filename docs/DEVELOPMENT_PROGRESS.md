@@ -1,6 +1,6 @@
 # Nexa Labs — Development Progress
 
-Last updated: **2026-11-30**
+Last updated: **2026-12-04**
 Repository: `/home/kashif/nexa-control-center-backup`
 Branch: `main`
 Last commit before this session: `7deb9c7 feat: build Nexa Labs core platform architecture`
@@ -272,8 +272,11 @@ Manual HTTP smoke tests against the running dev server:
 
 None of these block local development:
 
-- **Real AI providers were not exercised** because no credentials are configured
-  in this environment. The failure path is tested; a successful live call is not.
+- **Real AI providers:** Gemini was exercised with a live request on
+  2026-12-04 (see section 15). OpenAI, Anthropic and OpenRouter live calls are
+  still unverified here. The honest failure path remains tested.
+- **Gemini model deprecation:** `gemini-2.5-flash` is retired for new API users.
+  The default is now `gemini-3.5-flash-lite`; set `GEMINI_MODEL` to override.
 - **Inngest was not connected** to a live deployment. Definitions and the shared
   runner are in place; manual workflow runs were tested.
 - **PostgreSQL server mode was not tested here** (no external server available).
@@ -299,20 +302,19 @@ Recommended order:
 1. **Replace the in-memory login rate limiter with a shared store.** Add a
    `rate_limits` table and migration `drizzle/0002_rate_limits.sql`, or use a
    managed Redis/KV store. Keep the same API and audit rejected attempts.
-2. **Add a server-side provider connection check.** An internal-only endpoint
-   that performs a minimal real request and records success/failure; never fake
-   a successful result when credentials are absent.
-3. **Verify Inngest end-to-end** in a staging environment and record the setup
+2. **Verify Inngest end-to-end** in a staging environment and record the setup
    steps and required keys here.
-4. **Decide on the Order model.** Either add an `orders` table linking proposals,
+3. **Decide on the Order model.** Either add an `orders` table linking proposals,
    clients and projects, or document accepted-proposal-to-project as the official
    order flow.
-5. **Add client invitation/password-reset flow** with expiring, single-use tokens
+4. **Add client invitation/password-reset flow** with expiring, single-use tokens
    and audit logging.
-6. **Add DB integration tests for finance and approvals** (payment totals,
+5. **Add DB integration tests for finance and approvals** (payment totals,
    invoice status transitions, approval decisions) using the same PGlite pattern.
-7. **Confirm the CI workflow passes on GitHub** after the changes are pushed by a
+6. **Confirm the CI workflow passes on GitHub** after the changes are pushed by a
    human reviewer.
+
+The provider connection check (previously step 2) is complete — see section 15.
 
 ## 12. Required credentials and external setup
 
@@ -365,3 +367,31 @@ here. Update this document whenever a milestone is completed.
 - Verified: typecheck, lint, 53 tests, founder and client portal sign-in, all
   main pages, migrations and seed against Neon, and a live OpenRouter
   chat-completion request (free-tier model).
+
+## 15. 2026-12-04 — Gemini default provider and live connection check
+
+- Gemini is now the zero-cost default. `src/lib/ai/defaults.ts` resolves the
+  default provider in this order: `gemini → openai → openrouter → anthropic →
+  openai-compatible`, unless `DEFAULT_AI_PROVIDER` overrides it. The simulated
+  adapter is never selected automatically, and an explicit but unconfigured
+  provider logs a warning and resolves to none rather than silently faking a
+  default.
+- The seed now binds agents that have **no** provider to the resolved default
+  (`seedAgentProviders` in `src/db/seed.ts`). Agents with an explicit provider
+  are never touched, and when no real provider is configured nothing is written,
+  so execution still fails honestly. Running `npm run db:seed` (or booting the
+  app) backfills existing databases.
+- `gemini-2.5-flash` is retired for new API users (the API returns HTTP 404 and
+  recommends `gemini-3.5-flash-lite`). The adapter default and `.env.example`
+  now use `gemini-3.5-flash-lite`; `GEMINI_MODEL` still overrides it.
+- Added `POST /api/ai/check` (internal-only) and `npm run ai:check [provider]`.
+  Both make a minimal real completion, record success/failure in the audit log,
+  and return the real latency, model, token usage or error. The Settings page
+  exposes the same check per configured provider via **Test connection**.
+- Verified live: `npm run ai:check gemini` returned
+  `OK gemini/gemini-3.5-flash-lite` (≈1.7 s, 14 input / 1 output tokens,
+  sample `"OK"`). `gemini-flash-lite-latest` also succeeded; `gemini-flash-latest`
+  returned HTTP 503 (temporary high demand). The new default is stable.
+- Verified: `npm run typecheck`, `npm run lint`, and 63 Vitest tests pass (the
+  suite grew by 10 tests covering default-provider resolution and the honest
+  provider check).

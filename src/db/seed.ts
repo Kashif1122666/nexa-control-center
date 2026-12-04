@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 
 import type { DbHandle } from "@/db/client";
 import {
@@ -21,6 +21,7 @@ import {
   workflows,
 } from "@/db/schema";
 import { agents as agentSeed } from "@/data/agents";
+import { resolveDefaultAgentModel } from "@/lib/ai/defaults";
 import { hashPassword } from "@/lib/auth/password";
 import { workflowDefinitions } from "@/lib/workflows/definitions";
 
@@ -71,6 +72,34 @@ async function seedAgents(handle: DbHandle): Promise<void> {
   );
 
   console.info(`[db] seeded ${agentSeed.length} agent definitions`);
+}
+
+/**
+ * Bind agents that have no provider to the server's default real provider.
+ *
+ * This keeps the project usable out of the box with a single free key (Gemini by
+ * default) without weakening the "fail honestly" rule: if no provider is
+ * configured, nothing is written and execution still fails with a real error.
+ * Agents that already have an explicit provider are never touched.
+ */
+async function seedAgentProviders(handle: DbHandle): Promise<void> {
+  const target = resolveDefaultAgentModel();
+  if (!target) return;
+
+  const updated = await handle.db
+    .update(agentsTable)
+    .set({
+      modelProvider: target.provider,
+      modelName: target.model,
+      updatedAt: new Date(),
+    })
+    .where(isNull(agentsTable.modelProvider))
+    .returning({ id: agentsTable.id });
+
+  if (updated.length > 0) {
+    const label = target.model ? `${target.provider}/${target.model}` : target.provider;
+    console.info(`[db] bound ${updated.length} agent(s) to the default provider ${label}`);
+  }
 }
 
 async function seedWorkflows(handle: DbHandle): Promise<void> {
@@ -396,6 +425,7 @@ export async function seedDatabase(
   options?: { includeDemoData?: boolean },
 ): Promise<void> {
   await seedAgents(handle);
+  await seedAgentProviders(handle);
   await seedWorkflows(handle);
   await seedFounder(handle);
 

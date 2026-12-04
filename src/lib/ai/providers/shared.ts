@@ -23,9 +23,12 @@ export async function postJson(
         true,
       );
     }
+    const cause = (error as { cause?: { code?: unknown; message?: unknown } }).cause;
+    const causeCode =
+      cause && typeof cause.code === "string" && cause.code ? ` (${cause.code})` : "";
     throw new GatewayError(
       "PROVIDER_ERROR",
-      `Could not reach ${provider}. Check network access and provider configuration.`,
+      `Could not reach ${provider}${causeCode}. Check network access and provider configuration.`,
       provider,
       true,
     );

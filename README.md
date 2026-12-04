@@ -55,6 +55,7 @@ Set `FOUNDER_EMAIL` and `FOUNDER_PASSWORD` before deploying. Set
 | `npm test` | Run the Vitest suite once |
 | `npm run test:watch` | Run Vitest in watch mode |
 | `npm run db:seed` | Apply migrations and seed an existing/empty database |
+| `npm run ai:check` | Make a minimal real request to each configured provider |
 
 ## Architecture
 
@@ -114,6 +115,16 @@ Configure one or more providers in `.env.local`:
 - `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`
 - `OPENAI_COMPATIBLE_BASE_URL` / `OPENAI_COMPATIBLE_API_KEY`
 - `ALLOW_SIMULATED_AI=true` only for development/tests
+
+Gemini is the zero-cost default: `GEMINI_MODEL` defaults to
+`gemini-3.5-flash-lite` on the free tier. When an agent has no provider, the
+seed binds it to the first configured provider (`DEFAULT_AI_PROVIDER` overrides
+the order; Gemini is preferred). `DEFAULT_AI_MODEL` overrides the model.
+
+Verify real credentials with `npm run ai:check` (or `npm run ai:check gemini`).
+The command makes a minimal live request and exits non-zero on failure; it never
+reports a fabricated success. The same check is available per provider on the
+Settings page via **Test connection**.
 
 The agent configuration form loads the live OpenRouter model catalogue, so any
 hosted model slug can be selected while remaining free text. Models are shown

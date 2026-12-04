@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 
+import { ProviderCheckButton } from "@/components/ai/provider-check";
 import { ApiButton } from "@/components/ui/api-form";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { getDb, getDatabaseMode } from "@/db/client";
 import { auditLogs, notifications, users } from "@/db/schema";
+import { resolveDefaultAgentModel } from "@/lib/ai/defaults";
 import { getProviderSummaries } from "@/lib/ai/registry";
 import { requireInternalUser } from "@/lib/auth/guards";
 import { formatDateTime, formatRelative } from "@/lib/format";
@@ -36,6 +38,7 @@ export default async function SettingsPage() {
   const db = await getDb();
 
   const providers = getProviderSummaries();
+  const defaultAgentModel = resolveDefaultAgentModel();
 
   const userNotifications = await db
     .select()
@@ -77,6 +80,19 @@ export default async function SettingsPage() {
             title="AI Gateway providers"
             description="A provider is usable only when its credentials are present on the server."
           />
+          <p className="mt-3 text-xs text-zinc-500">
+            Default for new and unconfigured agents:{" "}
+            {defaultAgentModel ? (
+              <span className="text-zinc-300">
+                {defaultAgentModel.provider}
+                {defaultAgentModel.model ? ` / ${defaultAgentModel.model}` : ""}
+              </span>
+            ) : (
+              <span className="text-amber-300/80">
+                none — set a provider credential or <code>DEFAULT_AI_PROVIDER</code>
+              </span>
+            )}
+          </p>
           <ul className="mt-4 space-y-3">
             {providers.map((provider) => (
               <li
@@ -107,6 +123,12 @@ export default async function SettingsPage() {
                 >
                   Provider documentation
                 </a>
+                {provider.configured && provider.id !== "simulated" && (
+                  <ProviderCheckButton
+                    provider={provider.id}
+                    model={provider.defaultModel}
+                  />
+                )}
               </li>
             ))}
           </ul>

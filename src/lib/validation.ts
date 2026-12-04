@@ -107,6 +107,15 @@ export const agentStatusSchema = z.object({
   status: z.enum(AGENT_STATUSES),
 });
 
+/**
+ * Diagnostic probe for a configured provider. Both fields are optional: with no
+ * provider the server checks whichever provider it would use by default.
+ */
+export const aiProviderCheckSchema = z.object({
+  provider: trimmed.min(1).max(60).optional(),
+  model: trimmed.max(200).optional(),
+});
+
 export const taskCreateSchema = z.object({
   title: trimmed.min(3).max(200),
   description: trimmed.min(5).max(10000),
