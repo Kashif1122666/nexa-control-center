@@ -135,6 +135,17 @@ export type KnowledgeScope = (typeof KNOWLEDGE_SCOPES)[number];
 export const EXECUTION_STATUSES = ["running", "succeeded", "failed"] as const;
 export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
 
+export const ARTIFACT_KINDS = ["business_card", "website"] as const;
+export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
+
+export const ARTIFACT_STATUSES = ["draft", "published"] as const;
+export type ArtifactStatus = (typeof ARTIFACT_STATUSES)[number];
+
+export const ARTIFACT_KIND_LABELS: Record<ArtifactKind, string> = {
+  business_card: "Digital business card",
+  website: "Website",
+};
+
 export const WORKFLOW_RUN_STATUSES = [
   "running",
   "succeeded",

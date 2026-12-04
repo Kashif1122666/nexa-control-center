@@ -4,6 +4,7 @@ import {
   AGENT_CATEGORIES,
   AGENT_STATUSES,
   APPROVAL_STATUSES,
+  ARTIFACT_KINDS,
   INVOICE_STATUSES,
   KNOWLEDGE_SCOPES,
   LEAD_STATUSES,
@@ -114,6 +115,21 @@ export const agentStatusSchema = z.object({
 export const aiProviderCheckSchema = z.object({
   provider: trimmed.min(1).max(60).optional(),
   model: trimmed.max(200).optional(),
+});
+
+export const artifactCreateSchema = z.object({
+  kind: z.enum(ARTIFACT_KINDS),
+  title: trimmed.min(2).max(140),
+  brief: trimmed.min(10).max(8000),
+  taskId: optionalUuid,
+  projectId: optionalUuid,
+  clientId: optionalUuid,
+  provider: trimmed.min(1).max(60).optional(),
+  model: trimmed.min(1).max(200).optional(),
+});
+
+export const artifactStatusSchema = z.object({
+  status: z.enum(["draft", "published"]),
 });
 
 export const taskCreateSchema = z.object({
@@ -343,6 +359,7 @@ export const approvalDecisionUpdateSchema = z.object({
 
 export type AgentUpdateInput = z.infer<typeof agentUpdateSchema>;
 export type TaskCreateInput = z.infer<typeof taskCreateSchema>;
+export type ArtifactCreateInput = z.infer<typeof artifactCreateSchema>;
 export type ClientCreateInput = z.infer<typeof clientCreateSchema>;
 export type LeadCreateInput = z.infer<typeof leadCreateSchema>;
 export type ProjectCreateInput = z.infer<typeof projectCreateSchema>;

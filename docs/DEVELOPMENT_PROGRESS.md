@@ -395,3 +395,31 @@ here. Update this document whenever a milestone is completed.
 - Verified: `npm run typecheck`, `npm run lint`, and 63 Vitest tests pass (the
   suite grew by 10 tests covering default-provider resolution and the honest
   provider check).
+
+## 16. 2026-12-04 — generated web deliverables
+
+The complaint that a "create business card" task returned only text is addressed
+with a real artifact pipeline.
+
+- New `web_artifacts` table and migration `drizzle/0002_web_artifacts.sql`
+  (kind, title, slug, status, validated spec, rendered HTML, task/project/client).
+- `src/lib/artifacts/generate.ts` asks the assigned agent's model for a strict
+  JSON spec, makes one repair attempt, and reports an honest failure if the
+  output is still invalid.
+- `src/lib/artifacts/render.ts` renders deterministic, fully escaped, script-free
+  HTML for two kinds: `business_card` (with a downloadable vCard) and `website`
+  (hero, sections, services, testimonials, contact). Model text is never trusted
+  as markup, and only `http(s)`, `mailto` and `tel` URLs are emitted.
+- `src/lib/artifacts/service.ts` stores artifacts, derives task/project/client
+  links, allocates unguessable slugs, and audits create/publish actions.
+- API: `POST /api/artifacts`, `POST /api/artifacts/[id]/status`,
+  `GET /api/artifacts/[id]/preview` (staff only).
+- Public delivery: `GET /s/[slug]` serves only published artifacts, under a
+  `sandbox` Content-Security-Policy with `noindex`; `?download=1` returns the
+  page as a standalone HTML file.
+- The client portal project page lists published artifacts for that client's
+  project (drafts and other tenants are excluded and covered by a test).
+- Task detail page gained a **Web deliverable** card: generate, list, inline
+  preview (sandboxed iframe), download, publish/unpublish and a public link.
+- Tests added for escaping, URL-scheme filtering, vCard output, both renderers,
+  JSON extraction, and portal artifact isolation (10 new tests, 73 total).

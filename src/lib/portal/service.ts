@@ -13,6 +13,7 @@ import {
   projectUpdates,
   projects,
   supportTickets,
+  webArtifacts,
 } from "@/db/schema";
 import { recordAudit } from "@/lib/audit";
 import type { AuthUser } from "@/lib/auth/session";
@@ -168,11 +169,31 @@ export async function getPortalProject(clientId: string, projectId: string) {
     .where(and(eq(projectUpdates.projectId, projectId), eq(projectUpdates.clientVisible, true)))
     .orderBy(desc(projectUpdates.createdAt));
 
+  // Only published artifacts belonging to this client's project are exposed.
+  const artifactRows = await db
+    .select({
+      id: webArtifacts.id,
+      title: webArtifacts.title,
+      slug: webArtifacts.slug,
+      kind: webArtifacts.kind,
+      updatedAt: webArtifacts.updatedAt,
+    })
+    .from(webArtifacts)
+    .where(
+      and(
+        eq(webArtifacts.projectId, projectId),
+        eq(webArtifacts.clientId, clientId),
+        eq(webArtifacts.status, "published"),
+      ),
+    )
+    .orderBy(desc(webArtifacts.updatedAt));
+
   return {
     project,
     milestones: milestoneRows,
     deliverables: deliverableRows,
     updates: updateRows,
+    artifacts: artifactRows,
     progress: computeProjectProgress(milestoneRows),
   };
 }

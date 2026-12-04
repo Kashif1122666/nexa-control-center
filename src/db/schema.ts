@@ -19,6 +19,8 @@ import type {
   AgentStatus,
   ApprovalStatus,
   ApprovalType,
+  ArtifactKind,
+  ArtifactStatus,
   ExecutionStatus,
   InvoiceStatus,
   KnowledgeScope,
@@ -285,6 +287,36 @@ export const deliverables = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("deliverables_project_idx").on(table.projectId)],
+);
+
+export const webArtifacts = pgTable(
+  "web_artifacts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "set null",
+    }),
+    clientId: uuid("client_id").references(() => clients.id, {
+      onDelete: "set null",
+    }),
+    kind: text("kind").$type<ArtifactKind>().notNull(),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
+    status: text("status").$type<ArtifactStatus>().default("draft").notNull(),
+    spec: jsonb("spec").$type<Record<string, unknown>>().notNull(),
+    html: text("html").notNull(),
+    createdById: uuid("created_by_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("web_artifacts_slug_unique").on(table.slug),
+    index("web_artifacts_task_idx").on(table.taskId),
+    index("web_artifacts_project_idx").on(table.projectId),
+    index("web_artifacts_client_idx").on(table.clientId),
+  ],
 );
 
 export const projectUpdates = pgTable(

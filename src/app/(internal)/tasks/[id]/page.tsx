@@ -22,8 +22,11 @@ import {
   taskEvents,
   tasks,
 } from "@/db/schema";
+import { listTaskArtifacts } from "@/lib/artifacts/service";
 import { formatCurrency, formatDateTime, formatRelative } from "@/lib/format";
 import {
+  ARTIFACT_KIND_LABELS,
+  ARTIFACT_KINDS,
   TASK_PRIORITIES,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
@@ -54,7 +57,7 @@ export default async function TaskDetailPage({ params }: Props) {
   if (!row) notFound();
   const { task } = row;
 
-  const [events, executions, pendingApprovals, agentRows] = await Promise.all([
+  const [events, executions, pendingApprovals, agentRows, artifacts] = await Promise.all([
     db.select().from(taskEvents).where(eq(taskEvents.taskId, id)).orderBy(asc(taskEvents.createdAt)),
     db
       .select()
@@ -66,6 +69,7 @@ export default async function TaskDetailPage({ params }: Props) {
       .from(approvals)
       .where(and(eq(approvals.taskId, id), eq(approvals.status, "pending"))),
     db.select({ id: agents.id, name: agents.name }).from(agents).orderBy(asc(agents.name)),
+    listTaskArtifacts(id),
   ]);
 
   const output = task.output as
@@ -182,6 +186,124 @@ export default async function TaskDetailPage({ params }: Props) {
                 No result yet. Run the task once an agent and model provider are configured.
               </p>
             )}
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Web deliverable"
+              description="Generate a real page clients can open — a digital business card or a one-page website. The agent supplies the copy and layout; the server renders escaped HTML."
+            />
+
+            {artifacts.length === 0 ? (
+              <p className="mt-4 text-sm text-zinc-500">
+                No web deliverable yet. Generate one below from this task.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {artifacts.map((artifact, index) => (
+                  <div
+                    key={artifact.id}
+                    className="rounded-lg border border-zinc-800 bg-[#0d0d10] p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium text-zinc-200">{artifact.title}</p>
+                        <Badge tone="blue">{ARTIFACT_KIND_LABELS[artifact.kind]}</Badge>
+                        <Badge tone={artifact.status === "published" ? "green" : "neutral"}>
+                          {artifact.status}
+                        </Badge>
+                      </div>
+                      <span className="text-xs text-zinc-600">
+                        {formatRelative(artifact.createdAt)}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                      <a
+                        href={`/api/artifacts/${artifact.id}/preview`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-400 hover:text-blue-300"
+                      >
+                        Open preview
+                      </a>
+                      <a
+                        href={`/api/artifacts/${artifact.id}/preview?download=1`}
+                        className="text-zinc-400 hover:text-zinc-200"
+                      >
+                        Download HTML
+                      </a>
+                      {artifact.status === "published" && (
+                        <a
+                          href={`/s/${artifact.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 hover:text-emerald-300"
+                        >
+                          Public page
+                        </a>
+                      )}
+                      <ApiButton
+                        action={`/api/artifacts/${artifact.id}/status`}
+                        body={{
+                          status: artifact.status === "published" ? "draft" : "published",
+                        }}
+                        label={artifact.status === "published" ? "Unpublish" : "Publish"}
+                        variant={artifact.status === "published" ? "danger" : "success"}
+                        successMessage={
+                          artifact.status === "published"
+                            ? "Deliverable unpublished."
+                            : "Deliverable published."
+                        }
+                      />
+                      {index === 0 && (
+                        <iframe
+                          title={`Preview of ${artifact.title}`}
+                          src={`/api/artifacts/${artifact.id}/preview`}
+                          sandbox=""
+                          className="mt-1 h-[420px] w-full rounded-lg border border-zinc-800 bg-zinc-950"
+                        />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <ApiForm
+              action="/api/artifacts"
+              method="POST"
+              className="mt-6 border-t border-zinc-800 pt-5"
+              submitLabel="Generate deliverable"
+              pendingLabel="Generating page…"
+              successMessage="Web deliverable generated."
+            >
+              <input type="hidden" name="taskId" value={task.id} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Deliverable type">
+                  <select name="kind" className={inputClass} defaultValue="business_card">
+                    {ARTIFACT_KINDS.map((kind) => (
+                      <option key={kind} value={kind}>
+                        {ARTIFACT_KIND_LABELS[kind]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Title">
+                  <input name="title" defaultValue={task.title} className={inputClass} />
+                </Field>
+              </div>
+              <Field
+                label="Brief"
+                hint="Brand, services, colours, contact details. The assigned agent writes the copy."
+              >
+                <textarea
+                  name="brief"
+                  defaultValue={task.description}
+                  rows={6}
+                  className={inputClass}
+                />
+              </Field>
+            </ApiForm>
           </Card>
 
           <Card>

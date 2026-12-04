@@ -12,6 +12,7 @@ import {
   projects,
   tasks,
   users,
+  webArtifacts,
 } from "@/db/schema";
 import { runTask } from "@/lib/agents/execute";
 import { getAgent, updateAgent } from "@/lib/agents/service";
@@ -182,6 +183,58 @@ describe("client portal scoping", () => {
     await expect(
       getPortalProject(demoClient.id, otherProject!.id),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("shows only published artifacts that belong to the client's project", async () => {
+    const [demoProject] = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.clientId, demoClient.id))
+      .limit(1);
+    const [otherClient] = await db
+      .insert(clients)
+      .values({ name: "Artifact Other Client", status: "active" })
+      .returning();
+
+    const base = {
+      kind: "business_card" as const,
+      spec: {} as Record<string, unknown>,
+      html: "<!doctype html><html><body>artifact</body></html>",
+    };
+
+    await db.insert(webArtifacts).values([
+      {
+        ...base,
+        projectId: demoProject!.id,
+        clientId: demoClient.id,
+        title: "Published card",
+        slug: "published-card-test",
+        status: "published",
+      },
+      {
+        ...base,
+        projectId: demoProject!.id,
+        clientId: demoClient.id,
+        title: "Draft card",
+        slug: "draft-card-test",
+        status: "draft",
+      },
+      {
+        ...base,
+        projectId: demoProject!.id,
+        clientId: otherClient!.id,
+        title: "Other tenant card",
+        slug: "other-tenant-card-test",
+        status: "published",
+      },
+    ]);
+
+    const data = await getPortalProject(demoClient.id, demoProject!.id);
+    const titles = data.artifacts.map((artifact) => artifact.title);
+
+    expect(titles).toContain("Published card");
+    expect(titles).not.toContain("Draft card");
+    expect(titles).not.toContain("Other tenant card");
   });
 });
 

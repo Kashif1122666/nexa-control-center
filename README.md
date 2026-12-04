@@ -130,6 +130,19 @@ The agent configuration form loads the live OpenRouter model catalogue, so any
 hosted model slug can be selected while remaining free text. Models are shown
 with a `(free)` marker; paid models require credits on the OpenRouter account.
 
+## Generated web deliverables
+
+Agents can produce real pages, not only text. From a task page, choose **Digital
+business card** or **Website**, add a brief, and generate. The model returns a
+structured spec which the server validates with Zod and renders to a
+self-contained, script-free HTML page:
+
+- Drafts preview at `/api/artifacts/<id>/preview` (staff session required).
+- **Publish** exposes an unguessable public page at `/s/<slug>` for clients.
+- Stored in `web_artifacts` with the spec, rendered HTML, task, project and client.
+- Model output is always escaped and rendered deterministically — it is never
+  executed as raw markup. Pages are served under a sandbox CSP in addition.
+
 If an agent has no provider, task execution fails honestly and records the error
 in `agent_executions`; it never returns a fabricated AI response. External
 actions (email, deployment, payments) are listed in the permission catalog but
@@ -185,7 +198,8 @@ on every push to `main` and on pull requests.
 Implemented: dashboard, agents and configuration, AI gateway, task execution and
 approvals, projects/milestones/deliverables, clients, leads, proposals (accepting
 a proposal creates a project), finance, knowledge, messages, support, analytics,
-workflows, notifications, audit logs, internal auth and the client portal.
+workflows, notifications, audit logs, internal auth, the client portal, and
+generated web deliverables (digital business cards and one-page websites).
 
 Not yet implemented or not verified in this environment:
 

@@ -16,6 +16,7 @@ import { requireClientUser } from "@/lib/auth/guards";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getPortalProject } from "@/lib/portal/service";
 import {
+  ARTIFACT_KIND_LABELS,
   MILESTONE_LABELS,
   PROJECT_STATUS_LABELS,
 } from "@/types/domain";
@@ -35,7 +36,7 @@ export default async function PortalProjectDetailPage({ params }: Props) {
     notFound();
   }
 
-  const { project, milestones, deliverables, updates, progress } = data;
+  const { project, milestones, deliverables, updates, artifacts, progress } = data;
 
   return (
     <div>
@@ -156,6 +157,35 @@ export default async function PortalProjectDetailPage({ params }: Props) {
         </div>
 
         <div className="space-y-6">
+          <Card>
+            <CardHeader
+              title="Web pages"
+              description="Pages we built for you. Each opens in a new tab."
+            />
+            {artifacts.length === 0 ? (
+              <p className="mt-4 text-sm text-zinc-500">No web pages published yet.</p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {artifacts.map((artifact) => (
+                  <li key={artifact.id}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm text-zinc-200">{artifact.title}</p>
+                      <Badge tone="blue">{ARTIFACT_KIND_LABELS[artifact.kind]}</Badge>
+                    </div>
+                    <a
+                      href={`/s/${artifact.slug}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-block text-xs text-blue-400 hover:text-blue-300"
+                    >
+                      Open page →
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
           <Card>
             <CardHeader title="Deliverables" description="Files shared with you." />
             {deliverables.length === 0 ? (
