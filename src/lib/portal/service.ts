@@ -17,6 +17,11 @@ import {
 } from "@/db/schema";
 import { recordAudit } from "@/lib/audit";
 import type { AuthUser } from "@/lib/auth/session";
+import {
+  deriveInvoiceStatus,
+  remainingBalanceCents,
+  toCents,
+} from "@/lib/finance/money";
 import { ApiError } from "@/lib/http";
 import { notifyFounders } from "@/lib/notifications";
 import { computeProjectProgress, nextMilestone } from "@/lib/projects/progress";
@@ -82,7 +87,14 @@ export async function getPortalOverview(clientId: string) {
   }
 
   const invoiceRows = await db
-    .select()
+    .select({
+      id: invoices.id,
+      number: invoices.number,
+      status: invoices.status,
+      total: invoices.total,
+      currency: invoices.currency,
+      dueDate: invoices.dueDate,
+    })
     .from(invoices)
     .where(and(eq(invoices.clientId, clientId), ne(invoices.status, "draft")))
     .orderBy(desc(invoices.createdAt));
@@ -298,7 +310,23 @@ export async function decideMilestoneAsClient(input: {
 export async function getPortalInvoices(clientId: string) {
   const db = await getDb();
   const rows = await db
-    .select()
+    .select({
+      id: invoices.id,
+      number: invoices.number,
+      status: invoices.status,
+      kind: invoices.kind,
+      issueDate: invoices.issueDate,
+      dueDate: invoices.dueDate,
+      description: invoices.description,
+      paymentTerms: invoices.paymentTerms,
+      subtotal: invoices.subtotal,
+      discount: invoices.discount,
+      tax: invoices.tax,
+      total: invoices.total,
+      currency: invoices.currency,
+      createdAt: invoices.createdAt,
+      updatedAt: invoices.updatedAt,
+    })
     .from(invoices)
     .where(and(eq(invoices.clientId, clientId), ne(invoices.status, "draft")))
     .orderBy(desc(invoices.createdAt));
@@ -315,10 +343,23 @@ export async function getPortalInvoices(clientId: string) {
 
   const paidByInvoice = new Map(paidRows.map((row) => [row.invoiceId, row.paid]));
 
-  return rows.map((invoice) => ({
-    invoice,
-    paid: paidByInvoice.get(invoice.id) ?? "0",
-  }));
+  return rows.map((invoice) => {
+    const paid = paidByInvoice.get(invoice.id) ?? "0";
+    const paidCents = toCents(paid);
+    const totalCents = toCents(invoice.total);
+
+    return {
+      invoice,
+      paid,
+      balance: (remainingBalanceCents(totalCents, paidCents) / 100).toFixed(2),
+      derivedStatus: deriveInvoiceStatus({
+        currentStatus: invoice.status,
+        totalCents,
+        paidCents,
+        dueDate: invoice.dueDate,
+      }),
+    };
+  });
 }
 
 export async function createPortalTicket(

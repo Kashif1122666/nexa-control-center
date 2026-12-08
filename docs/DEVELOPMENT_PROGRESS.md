@@ -1,6 +1,6 @@
 # Nexa Labs — Development Progress
 
-Last updated: **2026-12-04**
+Last updated: **2026-12-08**
 Repository: `/home/kashif/nexa-control-center-backup`
 Branch: `main`
 Last commit before this session: `7deb9c7 feat: build Nexa Labs core platform architecture`
@@ -428,3 +428,128 @@ with a real artifact pipeline.
   reachable at `/s/<slug>`; drafts remain visible only to internal users.
 - Tests added for escaping, URL-scheme filtering, vCard output, both renderers,
   JSON extraction, and portal artifact isolation (10 new tests, 73 total).
+
+## 17. 2026-12-08 — billing, payment coordination and job billing
+
+### Existing functionality found
+
+- `invoices`, `invoice_items` and `payments` tables, `createInvoice` /
+  `recordPayment` services and a `/finance` page with a single-line-item invoice
+  form plus a manual payment form.
+- Invoice statuses `draft | sent | partially_paid | paid | overdue | void`,
+  server-side client scoping in the portal invoice list, and draft-invoice
+  hiding in the portal.
+- No payment-method catalogue, no payment-arrangement or discussion record, no
+  invoice detail page, no payment reversal, no billing timeline and no finance
+  tests.
+
+### What was added or improved
+
+- **Invoices** now support multiple line items, discount, description, payment
+  terms, a billing kind (`standard`, `advance`, `milestone`, `project`) and an
+  optional milestone link. Subtotal, discount, tax, total and balance are always
+  recomputed on the server in integer cents; client-submitted totals are
+  ignored. The legacy single-line-item payload is still accepted.
+- **Payments** gained currency, status (`received` / `reversed`), internal
+  notes, a client-visible description, reversal metadata and an idempotency key.
+  Recording is transactional, locks the invoice row, rejects overpayment,
+  duplicate references and replayed idempotency keys, and recalculates the
+  invoice status. Payments are append-only: there is no update or delete API and
+  a reversal keeps the original row.
+- **Payment method catalogue** (`payment_methods`) with seeded bank transfer,
+  cash and cheque options plus custom methods created by staff.
+- **Payment arrangements** (`billing_arrangements`) with proposed/agreed
+  amount, currency, terms, due date, offered-method snapshot, selected method
+  and client response.
+- **Discussions** (`billing_messages`) with explicit internal/client
+  visibility, and an immutable **billing timeline** (`billing_events`) storing
+  previous/new values, actor, role, note and client visibility.
+- **Invoice status integrity**: staff may only set draft/pending/overdue/
+  cancelled by hand. `paid` and `partially_paid` are derived from real payments.
+  Cancelling an invoice with payments is blocked until they are reversed.
+- **Job billing**: an invoice can reference a project and a milestone, an
+  arrangement can reference client/project/milestone/invoice, and a project can
+  have many invoices and arrangements. No duplicate Job or Order entity was
+  introduced.
+
+### Internal dashboard
+
+- `/finance`: summary metrics, search, status/client/project filters, invoice
+  table with paid and balance, overdue and upcoming balances, arrangements,
+  manual payment recording, arrangement creation, payment-method management and
+  the existing expense workflow.
+- `/finance/invoices/new`: line-item composer with a live totals preview.
+- `/finance/invoices/[id]`: invoice detail, line items, payments, manual
+  recording, founder-only reversal, status/terms settings, arrangement creation
+  and the billing timeline.
+- `/finance/arrangements/[id]`: terms, method offer, discussion, status
+  transitions and timeline.
+- The project detail page links to billing filtered by that project.
+
+### Client portal
+
+- `/portal/invoices` and `/portal/invoices/[id]`: invoices with paid, balance
+  and derived status, items, confirmed payments, terms and history. Draft
+  invoices and internal notes are never returned.
+- `/portal/billing` and `/portal/billing/[id]`: arrangements, offered methods
+  with instructions, method selection or a custom request, replies, agreed
+  terms and client-visible history.
+
+### Payment coordination workflow
+
+1. Staff create an arrangement from finance or from an invoice.
+2. Staff offer active methods with a client-visible message (status
+   `method_requested`).
+3. The client selects an offered method or requests another one; the response is
+   stored and the status becomes `client_responded`.
+4. Staff agree the amount, currency, terms and due date (status `agreed`).
+5. Selecting a method never creates a payment and never marks an invoice paid.
+
+### Manual payment workflow
+
+1. An authorized internal user records amount, currency, received date, method,
+   reference, invoice, internal notes and an optional client description.
+2. The server validates the invoice, currency, remaining balance and duplicates
+   inside a transaction.
+3. The payment row is inserted, the invoice status recalculated, and a billing
+   event plus a security audit log written.
+4. A founder can reverse a payment with a reason; the row is marked reversed and
+   the balance/status recalculated. Nothing is deleted.
+
+### Security and tenant isolation
+
+- Every internal billing route requires `founder` or `staff`; reversal requires
+  `founder`. Services repeat the role check as defence in depth.
+- Every portal query and mutation derives `clientId` from the session and
+  includes it in the SQL `WHERE` clause. Cross-tenant invoice/arrangement ids
+  return 404.
+- Portal payloads select explicit client-safe columns; internal notes, hidden
+  messages and payment notes are never selected.
+- Amounts, currencies, dates and cross-entity links (project/client,
+  milestone/project, invoice/client) are validated server-side.
+- No card numbers, bank credentials or gateway tokens are stored. Payment
+  methods hold only a name and human-readable instructions.
+
+### Database and migrations
+
+- `drizzle/0003_billing_coordination.sql` (additive): new columns on `invoices`
+  and `payments`, new tables `payment_methods`, `billing_arrangements`,
+  `billing_messages`, `billing_events`, indexes and check constraints. Existing
+  rows are preserved; the only `UPDATE` backfills `payments.currency` from the
+  invoice.
+- `npm run db:migrate` (`scripts/migrate.ts`) applies pending migrations without
+  seeding. It was run against the Neon database configured in `.env.local` on
+  2026-12-08: `[db] applied migration 0003_billing_coordination.sql`.
+- No existing data was dropped, reset or deleted.
+
+### Tests and results
+
+- `npm test`: **12 test files, 105 tests passed** (74 before this task; 31 new).
+- New coverage: money rounding, server totals, status derivation,
+  partial/full/multiple payments, overpayment, duplicate references,
+  idempotency, reversal permissions, cancellation rules, arrangement lifecycle,
+  offered-method validation, client selection, internal-note isolation, tenant
+  isolation, client-account authorization, and database persistence/audit.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run build`: passed.

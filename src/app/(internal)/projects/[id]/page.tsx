@@ -112,6 +112,12 @@ export default async function ProjectDetailPage({ params }: Props) {
             <Link href={`/clients/${clientId}`} className={buttonClass("secondary")}>
               Client
             </Link>
+            <Link
+              href={`/finance?projectId=${project.id}`}
+              className={buttonClass("secondary")}
+            >
+              Billing
+            </Link>
           </>
         }
       />

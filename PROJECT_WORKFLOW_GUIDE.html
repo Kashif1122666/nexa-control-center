@@ -1,0 +1,1846 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nexa Labs Control Center — Complete Workflow Guide</title>
+<style>
+  :root{
+    --ink:#111827; --muted:#5b6472; --faint:#8b95a5;
+    --paper:#f4f6f8; --card:#ffffff; --line:#dde2e8;
+    --blue:#2563eb; --blue-soft:#eff6ff;
+    --teal:#0f766e; --teal-soft:#ecfdf5;
+    --amber:#b45309; --amber-soft:#fffbeb;
+    --red:#b91c1c; --red-soft:#fef2f2;
+    --violet:#6d28d9; --violet-soft:#f5f3ff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);line-height:1.65;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px 90px}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.88em;background:#eef1f5;border:1px solid #e1e6ec;
+    border-radius:5px;padding:1px 5px;
+  }
+  pre{
+    background:#0f172a;color:#e2e8f0;border-radius:12px;padding:16px 18px;
+    overflow-x:auto;font-size:13px;line-height:1.55;
+  }
+  pre code{background:none;border:0;padding:0;color:inherit}
+
+  /* Cover */
+  .hero{
+    background:
+      radial-gradient(900px 420px at 85% -10%, rgba(37,99,235,.35), transparent 60%),
+      radial-gradient(700px 420px at 5% 110%, rgba(15,118,110,.30), transparent 60%),
+      linear-gradient(135deg,#0b1220 0%,#101b31 55%,#0b2430 100%);
+    color:#fff;padding:66px 22px 58px;
+  }
+  .hero .inner{max-width:1120px;margin:0 auto}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;
+    letter-spacing:.16em;text-transform:uppercase;color:#93c5fd;
+    border:1px solid rgba(147,197,253,.35);background:rgba(37,99,235,.16);
+    border-radius:999px;padding:6px 12px;
+  }
+  .hero h1{
+    margin:20px 0 0;font-size:clamp(32px,5.2vw,54px);line-height:1.06;
+    letter-spacing:-.035em;font-weight:750;max-width:1060px;
+  }
+  .hero p.sub{
+    margin:20px 0 0;font-size:clamp(15px,2vw,19px);color:#cbd5e1;max-width:760px;
+  }
+  .hero .meta{
+    margin-top:30px;display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#94a3b8;
+  }
+  .hero .meta span{
+    border:1px solid rgba(148,163,184,.28);border-radius:999px;padding:5px 11px;
+    background:rgba(148,163,184,.08);
+  }
+
+  /* TOC */
+  .toc{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:24px;margin:-34px 0 44px;position:relative;
+    box-shadow:0 18px 50px -30px rgba(15,23,42,.35);
+  }
+  .toc h2{margin:0 0 14px;font-size:15px;letter-spacing:.02em}
+  .toc .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 28px}
+  .toc a{display:block;padding:5px 0;color:#334155;font-size:13.5px}
+  .toc a:hover{color:var(--blue)}
+  .toc .num{display:inline-block;width:24px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+  /* Sections */
+  section{margin:0 0 56px;scroll-margin-top:22px}
+  .sec-head{display:flex;align-items:flex-start;gap:14px;margin:0 0 18px}
+  .sec-num{
+    flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+    background:#0f172a;color:#fff;font-weight:700;font-size:14px;margin-top:2px;
+  }
+  h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-spacing:-.02em}
+  .sec-head p{margin:5px 0 0;color:var(--muted);font-size:14px;max-width:760px}
+  h3{margin:30px 0 10px;font-size:18px;letter-spacing:-.01em}
+  h4{margin:22px 0 8px;font-size:15px}
+  p{margin:0 0 12px}
+  ul,ol{margin:0 0 14px;padding-left:22px}
+  li{margin:0 0 6px}
+  .lead{font-size:16.5px;color:#334155}
+
+  /* Cards and grids */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;
+  }
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .mini{font-size:13.5px;color:var(--muted)}
+  .card h4{margin-top:0}
+  .card p:last-child,.card ul:last-child{margin-bottom:0}
+
+  /* Callouts */
+  .note{
+    border-radius:14px;padding:15px 17px;margin:16px 0;border:1px solid;
+    font-size:14px;
+  }
+  .note strong{display:block;margin-bottom:2px}
+  .note.blue{background:var(--blue-soft);border-color:#bfdbfe}
+  .note.teal{background:var(--teal-soft);border-color:#99f6e4}
+  .note.amber{background:var(--amber-soft);border-color:#fde68a}
+  .note.red{background:var(--red-soft);border-color:#fecaca}
+  .note.violet{background:var(--violet-soft);border-color:#ddd6fe}
+
+  /* Tables */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;margin:14px 0}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:620px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid #e8ecf1;vertical-align:top}
+  th{background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#64748b}
+  tr:last-child td{border-bottom:0}
+  td strong{font-weight:600}
+  .tick{color:var(--teal);font-weight:700}
+  .cross{color:var(--red);font-weight:700}
+
+  /* Diagram frame */
+  .diagram{
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;
+    overflow-x:auto;
+  }
+  .diagram svg{display:block;width:100%;min-width:820px;height:auto}
+  .caption{font-size:12.5px;color:var(--faint);margin:10px 2px 0}
+
+  /* Horizontal flow */
+  .scroll-x{overflow-x:auto;padding-bottom:8px}
+  .flow{display:flex;align-items:stretch;gap:0;min-width:900px}
+  .fstep{
+    flex:1 1 0;background:#fff;border:1px solid var(--line);border-radius:13px;
+    padding:12px 13px;position:relative;
+  }
+  .fstep .n{
+    display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
+    background:var(--blue);color:#fff;font-size:11px;font-weight:700;margin-bottom:7px;
+  }
+  .fstep b{display:block;font-size:13px;line-height:1.35}
+  .fstep span{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.45}
+  .farrow{flex:none;display:flex;align-items:center;color:#94a3b8;font-size:20px;padding:0 7px}
+  .flow.tight{min-width:760px}
+
+  /* Vertical timeline */
+  .tl{list-style:none;margin:18px 0 0;padding:0;counter-reset:step}
+  .tl li{position:relative;padding:0 0 20px 46px;counter-increment:step;font-size:14px}
+  .tl li::before{
+    content:counter(step);position:absolute;left:0;top:-1px;width:29px;height:29px;
+    border-radius:50%;background:#0f172a;color:#fff;font-size:12px;font-weight:700;
+    display:grid;place-items:center;
+  }
+  .tl li::after{
+    content:"";position:absolute;left:14px;top:31px;bottom:2px;width:2px;background:#e2e8f0;
+  }
+  .tl li:last-child{padding-bottom:0}
+  .tl li:last-child::after{display:none}
+  .tl b{display:block;font-size:14px;margin-bottom:2px}
+  .tl span{color:var(--muted);font-size:13.5px}
+
+  /* Two-column branch */
+  .branch{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin:14px 0}
+  .branch .card{border-radius:14px;padding:17px}
+  .branch .card h4{margin:0 0 6px;font-size:14px}
+  .tag{
+    display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;border-radius:999px;padding:3px 9px;border:1px solid;
+    margin-bottom:8px;
+  }
+  .tag.green{background:var(--teal-soft);border-color:#99f6e4;color:var(--teal)}
+  .tag.amber{background:var(--amber-soft);border-color:#fde68a;color:var(--amber)}
+  .tag.red{background:var(--red-soft);border-color:#fecaca;color:var(--red)}
+  .tag.blue{background:var(--blue-soft);border-color:#bfdbfe;color:var(--blue)}
+  .tag.violet{background:var(--violet-soft);border-color:#ddd6fe;color:var(--violet)}
+
+  /* State pills */
+  .states{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0}
+  .st{
+    font-size:12px;font-weight:600;border-radius:9px;padding:5px 10px;
+    background:#f1f5f9;border:1px solid #e2e8f0;color:#334155;
+  }
+  .st.start{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+  .st.good{background:#ecfdf5;border-color:#99f6e4;color:#0f766e}
+  .st.bad{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .st.warn{background:#fffbeb;border-color:#fde68a;color:#b45309}
+  .st-arrow{color:#94a3b8;font-size:15px}
+
+  /* Data model */
+  .dm{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .dm .card{padding:17px}
+  .dm h4{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin:0 0 10px}
+  .tables{display:flex;flex-wrap:wrap;gap:6px}
+  .tbl{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11.5px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:4px 8px;
+  }
+  .rel{margin:12px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+  .rel li{padding-left:16px;position:relative;margin-bottom:5px}
+  .rel li::before{content:"↳";position:absolute;left:0;color:#94a3b8}
+
+  /* Access chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{
+    font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #e2e8f0;
+    background:#f8fafc;color:#475569;
+  }
+  .chip.yes{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+  .chip.no{background:#f8fafc;border-color:#e2e8f0;color:#94a3b8;text-decoration:line-through}
+
+  footer{border-top:1px solid var(--line);margin-top:60px;padding-top:22px;font-size:12.5px;color:var(--faint)}
+  .small{font-size:12px;color:var(--faint)}
+  .kbd{font-family:ui-monospace,monospace;font-size:12px;background:#fff;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:6px;padding:1px 6px}
+
+  @media (max-width:700px){
+    .hero{padding:48px 18px 44px}
+    .wrap{padding-left:16px;padding-right:16px}
+    .card{padding:17px}
+    .toc{padding:18px}
+  }
+  @media print{
+    body{background:#fff}
+    .hero{background:#0f172a !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .toc{box-shadow:none;margin-top:20px}
+    section{page-break-inside:auto}
+    h2,h3,h4{page-break-after:avoid}
+    .diagram,.table-wrap{page-break-inside:avoid}
+    .scroll-x{overflow:visible}
+    .flow{min-width:0;flex-wrap:wrap;gap:6px}
+    .farrow{display:none}
+    .fstep{flex:1 1 150px}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="inner">
+    <span class="kicker">Internal guide · temporary personal copy</span>
+    <h1>Nexa Labs Control Center<br />The complete workflow, start to finish</h1>
+    <p class="sub">
+      A plain-English tour of how the system is put together, how an AI agent completes work,
+      how projects become invoices, how generated websites reach clients, and where every piece
+      of data lives.
+    </p>
+    <div class="meta">
+      <span>Next.js 16 · React 19 · PostgreSQL</span>
+      <span>Founder + staff console</span>
+      <span>Tenant-scoped client portal</span>
+      <span>Last reviewed 4 Dec 2026</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <nav class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <div class="cols">
+      <a href="#what"><span class="num">01</span>What this project is</a>
+      <a href="#doors"><span class="num">02</span>The three front doors</a>
+      <a href="#architecture"><span class="num">03</span>Architecture</a>
+      <a href="#people"><span class="num">04</span>Accounts and roles</a>
+      <a href="#data"><span class="num">05</span>Data model</a>
+      <a href="#request"><span class="num">06</span>How a click travels</a>
+      <a href="#agents"><span class="num">07</span>Agents and AI</a>
+      <a href="#task"><span class="num">08</span>Running a task</a>
+      <a href="#approvals"><span class="num">09</span>Human approvals</a>
+      <a href="#business"><span class="num">10</span>Lead → cash</a>
+      <a href="#artifacts"><span class="num">11</span>Business cards and websites</a>
+      <a href="#portal"><span class="num">12</span>Client portal</a>
+      <a href="#support"><span class="num">13</span>Messages, support, knowledge</a>
+      <a href="#automation"><span class="num">14</span>Automation</a>
+      <a href="#security"><span class="num">15</span>Security model</a>
+      <a href="#run"><span class="num">16</span>Run it locally</a>
+      <a href="#recipes"><span class="num">17</span>Common tasks</a>
+      <a href="#scope"><span class="num">18</span>What is and isn't built</a>
+      <a href="#trouble"><span class="num">19</span>Troubleshooting</a>
+      <a href="#glossary"><span class="num">20</span>Glossary</a>
+      <a href="#appendix"><span class="num">21</span>File and API map</a>
+    </div>
+  </nav>
+
+  <!-- 01 -->
+  <section id="what">
+    <div class="sec-head">
+      <div class="sec-num">01</div>
+      <div>
+        <h2>What this project is</h2>
+        <p>The 60-second explanation, before any diagrams.</p>
+      </div>
+    </div>
+
+    <p class="lead">
+      Nexa Labs Control Center is the internal operating system for an AI-run digital services
+      agency. It has two separate products in one codebase:
+    </p>
+
+    <div class="grid g2">
+      <div class="card">
+        <span class="tag blue">Product one</span>
+        <h4>The internal control center</h4>
+        <p>
+          Where the founder and staff run the company: manage 13 AI agents, create and execute
+          tasks, deliver client projects, track leads and proposals, invoice clients, store
+          company knowledge, handle support, and review work that needs human approval.
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag green">Product two</span>
+        <h4>The client portal</h4>
+        <p>
+          A separate, tenant-scoped website where each client signs in and sees <em>only their
+          own</em> projects, progress, milestones, updates, published web pages, invoices,
+          messages and support tickets.
+        </p>
+      </div>
+    </div>
+
+    <h3>The core idea</h3>
+    <p>
+      The database is the source of truth. AI agents do real work, but they are not autonomous
+      processes roaming the server: an agent is a <strong>configuration row</strong> in the
+      database, and it only acts when a task is executed. Every model call goes through one
+      gateway, every result is stored, and every important action is written to an audit log.
+    </p>
+
+    <div class="note teal">
+      <strong>Honesty is a feature</strong>
+      If no AI provider is configured, the system fails loudly and records the failure. It never
+      invents an AI response, never fakes a test result, and never claims an external action
+      happened when it did not.
+    </div>
+
+    <h3>What you can actually produce</h3>
+    <div class="grid g3">
+      <div class="card">
+        <h4>AI task output</h4>
+        <p class="mini">Agent-written copy, plans, analysis and other text, stored with the provider, model, token counts and latency.</p>
+      </div>
+      <div class="card">
+        <h4>Real web pages</h4>
+        <p class="mini">Digital business cards (with a downloadable vCard) and one-page websites, published at unguessable links.</p>
+      </div>
+      <div class="card">
+        <h4>Client delivery records</h4>
+        <p class="mini">Projects, milestone progress, deliverables, updates, invoices, payments and portal conversations.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section id="doors">
+    <div class="sec-head">
+      <div class="sec-num">02</div>
+      <div>
+        <h2>The three front doors</h2>
+        <p>Everything a person can open belongs to one of these three surfaces.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Surface</th><th>Who uses it</th><th>Sign-in</th><th>What they can reach</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Internal console</strong><br /><code>/</code>, <code>/agents</code>, <code>/tasks</code>, …</td>
+            <td>Founder and staff</td>
+            <td><code>/login</code></td>
+            <td>All internal data: agents, tasks, approvals, projects, clients, leads, proposals, finance, knowledge, messages, support, analytics, workflows, settings, web deliverables.</td>
+          </tr>
+          <tr>
+            <td><strong>Client portal</strong><br /><code>/portal</code></td>
+            <td>Clients</td>
+            <td><code>/portal/login</code></td>
+            <td>Only their own projects, milestones, client-visible updates, published web pages, non-draft invoices, messages and support tickets.</td>
+          </tr>
+          <tr>
+            <td><strong>Public artifact pages</strong><br /><code>/s/&lt;slug&gt;</code></td>
+            <td>Anyone with the link</td>
+            <td>None</td>
+            <td>One published business card or website. No dashboard, no data, no scripts, no indexing.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note amber">
+      <strong>The two logins are not interchangeable</strong>
+      A staff account sent to <code>/portal/login</code> is rejected, and a client account sent to
+      <code>/login</code> is redirected to the portal. The role is checked on the server from the
+      session, never trusted from the browser.
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section id="architecture">
+    <div class="sec-head">
+      <div class="sec-num">03</div>
+      <div>
+        <h2>Architecture at a glance</h2>
+        <p>How the browser, the application, the database, the AI providers and the scheduler fit together.</p>
+      </div>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 1100 640" role="img" aria-labelledby="archTitle">
+        <title id="archTitle">Architecture of the Nexa Labs control center</title>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="#64748b"></path>
+          </marker>
+        </defs>
+        <g font-family="ui-sans-serif, system-ui, sans-serif">
+          <!-- users -->
+          <rect x="30" y="70" width="185" height="78" rx="12" fill="#eef2ff" stroke="#c7d2fe"></rect>
+          <text x="122" y="101" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">Founder / staff</text>
+          <text x="122" y="121" text-anchor="middle" font-size="11.5" fill="#475569">internal console</text>
+          <text x="122" y="137" text-anchor="middle" font-size="11.5" fill="#475569">/login</text>
+
+          <rect x="30" y="225" width="185" height="78" rx="12" fill="#ecfdf5" stroke="#a7f3d0"></rect>
+          <text x="122" y="256" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">Client</text>
+          <text x="122" y="276" text-anchor="middle" font-size="11.5" fill="#475569">own portal account</text>
+          <text x="122" y="292" text-anchor="middle" font-size="11.5" fill="#475569">/portal/login</text>
+
+          <rect x="30" y="380" width="185" height="78" rx="12" fill="#fff7ed" stroke="#fed7aa"></rect>
+          <text x="122" y="411" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">Public visitor</text>
+          <text x="122" y="431" text-anchor="middle" font-size="11.5" fill="#475569">has a published link</text>
+          <text x="122" y="447" text-anchor="middle" font-size="11.5" fill="#475569">no account</text>
+
+          <!-- app -->
+          <rect x="290" y="40" width="340" height="460" rx="18" fill="#f8fafc" stroke="#94a3b8"></rect>
+          <text x="460" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Next.js 16 application</text>
+          <text x="460" y="86" text-anchor="middle" font-size="11" fill="#64748b">server components • API routes • server-only services</text>
+
+          <rect x="312" y="100" width="296" height="84" rx="11" fill="#ffffff" stroke="#cbd5e1"></rect>
+          <text x="460" y="127" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">Internal console</text>
+          <text x="460" y="147" text-anchor="middle" font-size="11.5" fill="#475569">agents • tasks • projects • finance</text>
+          <text x="460" y="164" text-anchor="middle" font-size="11.5" fill="#475569">/artifacts • settings</text>
+
+          <rect x="312" y="202" width="296" height="84" rx="11" fill="#ffffff" stroke="#cbd5e1"></rect>
+          <text x="460" y="229" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">Client portal</text>
+          <text x="460" y="249" text-anchor="middle" font-size="11.5" fill="#475569">tenant-scoped reads and actions</text>
+          <text x="460" y="266" text-anchor="middle" font-size="11.5" fill="#475569">never another client's data</text>
+
+          <rect x="312" y="304" width="296" height="84" rx="11" fill="#ffffff" stroke="#cbd5e1"></rect>
+          <text x="460" y="331" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">API route handlers (48)</text>
+          <text x="460" y="351" text-anchor="middle" font-size="11.5" fill="#475569">session guard • Zod validation</text>
+          <text x="460" y="368" text-anchor="middle" font-size="11.5" fill="#475569">same-origin check • service call</text>
+
+          <rect x="312" y="406" width="296" height="84" rx="11" fill="#ffffff" stroke="#cbd5e1"></rect>
+          <text x="460" y="433" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">Public artifact route</text>
+          <text x="460" y="453" text-anchor="middle" font-size="11.5" fill="#475569">/s/[slug] — published only</text>
+          <text x="460" y="470" text-anchor="middle" font-size="11.5" fill="#475569">sandbox CSP • noindex</text>
+
+          <!-- services -->
+          <rect x="700" y="60" width="210" height="150" rx="12" fill="#ecfdf5" stroke="#99f6e4"></rect>
+          <text x="805" y="88" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Domain services</text>
+          <text x="805" y="112" text-anchor="middle" font-size="11.5" fill="#475569">agents • tasks • approvals</text>
+          <text x="805" y="132" text-anchor="middle" font-size="11.5" fill="#475569">projects • milestones • artifacts</text>
+          <text x="805" y="152" text-anchor="middle" font-size="11.5" fill="#475569">finance • portal • knowledge</text>
+          <text x="805" y="172" text-anchor="middle" font-size="11.5" fill="#475569">workflows • analytics</text>
+          <text x="805" y="192" text-anchor="middle" font-size="11.5" fill="#475569">audit • notifications</text>
+
+          <!-- db -->
+          <rect x="700" y="250" width="210" height="132" rx="12" fill="#eff6ff" stroke="#bfdbfe"></rect>
+          <text x="805" y="278" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">PostgreSQL</text>
+          <text x="805" y="298" text-anchor="middle" font-size="11.5" fill="#475569">Neon in production</text>
+          <text x="805" y="316" text-anchor="middle" font-size="11.5" fill="#475569">PGlite for local development</text>
+          <text x="805" y="340" text-anchor="middle" font-size="11.5" fill="#475569">30 tables • migrations tracked</text>
+          <text x="805" y="360" text-anchor="middle" font-size="11.5" fill="#475569">source of truth</text>
+
+          <!-- bottom row -->
+          <rect x="290" y="545" width="215" height="70" rx="12" fill="#f5f3ff" stroke="#ddd6fe"></rect>
+          <text x="397" y="573" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">AI gateway</text>
+          <text x="397" y="593" text-anchor="middle" font-size="11.5" fill="#475569">retries • timeout • usage</text>
+
+          <rect x="545" y="545" width="225" height="70" rx="12" fill="#fff7ed" stroke="#fed7aa"></rect>
+          <text x="657" y="573" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Providers</text>
+          <text x="657" y="593" text-anchor="middle" font-size="11.5" fill="#475569">Gemini default • OpenAI • OpenRouter</text>
+
+          <rect x="810" y="545" width="220" height="70" rx="12" fill="#fdf2f8" stroke="#fbcfe8"></rect>
+          <text x="920" y="573" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Inngest (optional)</text>
+          <text x="920" y="593" text-anchor="middle" font-size="11.5" fill="#475569">cron → workflow runner</text>
+
+          <!-- arrows -->
+          <path d="M215 109 C 260 109, 270 142, 312 142" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+          <path d="M215 264 C 260 264, 270 244, 312 244" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+          <path d="M215 419 C 260 419, 270 448, 312 448" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+
+          <path d="M630 142 L 700 135" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+          <path d="M805 210 L 805 250" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+          <path d="M608 448 L 700 316" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#arrow)"></path>
+
+          <path d="M460 500 L 460 522 L 397 522 L 397 545" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+          <path d="M500 500 L 500 532 L 920 532 L 920 545" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+          <path d="M505 580 L 545 580" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"></path>
+        </g>
+      </svg>
+      <p class="caption">Solid arrows are normal request paths. The dashed arrow is the public route reading a published page from the database.</p>
+    </div>
+
+    <h3>How to read it</h3>
+    <ul>
+      <li><strong>Browsers never talk to the database.</strong> Pages and API routes run on the server and call domain services.</li>
+      <li><strong>Domain services are the business rules.</strong> They validate ownership, apply state transitions, write audit records and return plain data.</li>
+      <li><strong>One AI gateway.</strong> Agent execution and artifact generation both call <code>completeWithAgent</code>; no feature imports a provider SDK directly.</li>
+      <li><strong>Postgres is the truth.</strong> Agents, tasks, projects, artifacts and invoices all live in tables. The seed file is only the starting catalogue.</li>
+      <li><strong>Inngest is optional.</strong> Manual workflow runs work without it; when configured, cron schedules call the same runner.</li>
+    </ul>
+
+    <h3>Technology choices and why</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Choice</th><th>Why it is there</th></tr></thead>
+        <tbody>
+          <tr><td>UI + server</td><td>Next.js 16 App Router, React 19</td><td>Server components read directly from services; forms post to authenticated API routes.</td></tr>
+          <tr><td>Styling</td><td>Tailwind CSS 4</td><td>Small internal design system in <code>src/components/ui</code>.</td></tr>
+          <tr><td>Database</td><td>PostgreSQL + Drizzle ORM</td><td>Strong relational integrity; same schema works on Neon (prod) and PGlite (local).</td></tr>
+          <tr><td>Validation</td><td>Zod</td><td>Every API boundary and every generated artifact spec is validated.</td></tr>
+          <tr><td>AI</td><td>Provider-independent gateway</td><td>Swap models and providers without changing feature code; real usage is recorded.</td></tr>
+          <tr><td>Background jobs</td><td>Inngest (optional)</td><td>Cron workflows; the runner is also callable manually from the UI.</td></tr>
+          <tr><td>Tests</td><td>Vitest</td><td>Unit tests plus integration tests against an in-memory PGlite database.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section id="people">
+    <div class="sec-head">
+      <div class="sec-num">04</div>
+      <div>
+        <h2>Accounts and roles</h2>
+        <p>Three roles, two login doors, one session mechanism.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Role</th><th>Where they sign in</th><th>What the server allows</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>founder</strong></td>
+            <td><code>/login</code></td>
+            <td>Full internal workspace. Founder-only guards exist on sensitive settings and actions.</td>
+          </tr>
+          <tr>
+            <td><strong>staff</strong></td>
+            <td><code>/login</code></td>
+            <td>Internal operations: agents, tasks, projects, clients, messages, support, artifacts. Sensitive founder-only actions remain blocked.</td>
+          </tr>
+          <tr>
+            <td><strong>client</strong></td>
+            <td><code>/portal/login</code></td>
+            <td>Only their own client scope. Every query is filtered by the authenticated <code>clientId</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>How a session works</h3>
+    <ul class="tl">
+      <li><b>Login</b><span>Email + password are checked against a scrypt hash. Failed attempts are rate limited.</span></li>
+      <li><b>Session row</b><span>A random 32-byte token is created. Only its SHA-256 hash is stored in the <code>sessions</code> table; the raw token goes into the cookie.</span></li>
+      <li><b>Cookie</b><span><code>nexa_session</code> is HTTP-only, SameSite=Lax, 7-day expiry, and Secure in production.</span></li>
+      <li><b>Every request</b><span>The server hashes the cookie value, joins the session to the user, checks expiry and active status, and only then reads the role.</span></li>
+      <li><b>Guard</b><span>Internal pages call <code>requireInternalUser()</code>; portal pages call <code>requireClientUser()</code>; every API route calls an API guard.</span></li>
+    </ul>
+
+    <div class="note blue">
+      <strong>Development accounts</strong>
+      On a development seed, the console creates <code>founder@nexalabs.local</code> /
+      <code>nexa-dev-password</code> and a demo client <code>client@nexalabs.local</code> /
+      <code>nexa-dev-client</code>. These are never created when <code>NODE_ENV=production</code>.
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section id="data">
+    <div class="sec-head">
+      <div class="sec-num">05</div>
+      <div>
+        <h2>The data model in one picture</h2>
+        <p>Thirty tables, grouped by the part of the business they serve.</p>
+      </div>
+    </div>
+
+    <div class="dm">
+      <div class="card">
+        <h4>Identity</h4>
+        <div class="tables">
+          <span class="tbl">clients</span><span class="tbl">users</span><span class="tbl">sessions</span>
+        </div>
+        <ul class="rel">
+          <li>A client has many users; a client user has a <code>client_id</code>.</li>
+          <li>A user has many sessions; deleting the user cascades sessions.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>Agents and work</h4>
+        <div class="tables">
+          <span class="tbl">agents</span><span class="tbl">tasks</span><span class="tbl">task_dependencies</span>
+          <span class="tbl">task_events</span><span class="tbl">agent_executions</span><span class="tbl">approvals</span>
+        </div>
+        <ul class="rel">
+          <li>An agent has many tasks and many execution records.</li>
+          <li>A task has an event timeline, optional dependencies, and can create approvals.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>Delivery</h4>
+        <div class="tables">
+          <span class="tbl">projects</span><span class="tbl">project_agents</span><span class="tbl">milestones</span>
+          <span class="tbl">deliverables</span><span class="tbl">web_artifacts</span><span class="tbl">project_updates</span>
+        </div>
+        <ul class="rel">
+          <li>A client has many projects; a project has milestones, updates and deliverables.</li>
+          <li>A published page is a <code>web_artifacts</code> row linked to a task, project and/or client.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>Sales and money</h4>
+        <div class="tables">
+          <span class="tbl">leads</span><span class="tbl">lead_activities</span><span class="tbl">proposals</span>
+          <span class="tbl">invoices</span><span class="tbl">invoice_items</span><span class="tbl">payments</span><span class="tbl">expenses</span>
+        </div>
+        <ul class="rel">
+          <li>A proposal belongs to a client or a lead; accepting it creates a project.</li>
+          <li>An invoice has line items and many payments; payments drive revenue.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>Communication</h4>
+        <div class="tables">
+          <span class="tbl">conversations</span><span class="tbl">messages</span>
+          <span class="tbl">support_tickets</span><span class="tbl">knowledge_documents</span>
+        </div>
+        <ul class="rel">
+          <li>Conversations are scoped to a client; messages belong to a conversation.</li>
+          <li>Knowledge documents are scoped to company, department, agent, client or project.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>Platform</h4>
+        <div class="tables">
+          <span class="tbl">workflows</span><span class="tbl">workflow_runs</span>
+          <span class="tbl">audit_logs</span><span class="tbl">notifications</span>
+        </div>
+        <ul class="rel">
+          <li>A workflow has many runs; every run stores status, output, duration and error.</li>
+          <li>Audit logs record who did what; notifications target internal users.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>The relationships that matter most</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>From</th><th>To</th><th>Meaning in practice</th></tr></thead>
+        <tbody>
+          <tr><td><code>clients</code></td><td><code>projects</code></td><td>A project always belongs to one client. The portal uses this to scope everything.</td></tr>
+          <tr><td><code>projects</code></td><td><code>milestones</code></td><td>Progress is calculated from milestone statuses, not typed in by hand.</td></tr>
+          <tr><td><code>tasks</code></td><td><code>agent_executions</code></td><td>Each run stores provider, model, tokens, cost, latency and error.</td></tr>
+          <tr><td><code>tasks</code></td><td><code>web_artifacts</code></td><td>A generated card or site can point back to the task and project that produced it.</td></tr>
+          <tr><td><code>proposals</code></td><td><code>projects</code></td><td>Accepting a proposal creates the project and milestone template.</td></tr>
+          <tr><td><code>invoices</code></td><td><code>payments</code></td><td>Outstanding balance is invoice total minus recorded payments.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section id="request">
+    <div class="sec-head">
+      <div class="sec-num">06</div>
+      <div>
+        <h2>How a click travels through the system</h2>
+        <p>The same six-stage path powers almost every page and form.</p>
+      </div>
+    </div>
+
+    <div class="scroll-x">
+      <div class="flow">
+        <div class="fstep"><span class="n">1</span><b>Browser</b><span>A page, link, or form submission.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">2</span><b>Session guard</b><span>Validates the cookie, role and tenant.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">3</span><b>Validation</b><span>Zod checks the body, IDs and enums.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">4</span><b>Domain service</b><span>Business rules, ownership checks, transitions.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">5</span><b>Drizzle → Postgres</b><span>Parameterised SQL; the database is the truth.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">6</span><b>Response</b><span>Server-rendered page or JSON; audit written.</span></div>
+      </div>
+    </div>
+
+    <h3>Two kinds of request</h3>
+    <div class="grid g2">
+      <div class="card">
+        <span class="tag blue">Read</span>
+        <h4>Server component</h4>
+        <p class="mini">
+          A page component runs on the server, calls a service such as
+          <code>getPortalProject()</code>, and renders HTML. No client-side database access,
+          no hidden API key.
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag violet">Write</span>
+        <h4>API route + service</h4>
+        <p class="mini">
+          A form posts JSON to <code>/api/...</code>. The route calls a guard, validates with
+          Zod, then calls a domain service. Services return data; the UI re-renders.
+        </p>
+      </div>
+    </div>
+
+    <div class="note blue">
+      <strong>Why this matters</strong>
+      Because the browser never gets a database connection or a provider key, a client cannot
+      “just call” another client's data. Tenant scoping is enforced where the query is written.
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section id="agents">
+    <div class="sec-head">
+      <div class="sec-num">07</div>
+      <div>
+        <h2>Agents and the AI layer</h2>
+        <p>What an agent is, how a provider is chosen, and what happens on every call.</p>
+      </div>
+    </div>
+
+    <h3>An agent is a configuration row, not a daemon</h3>
+    <p>
+      Each agent is a row in the <code>agents</code> table. It has a name, department, role,
+      system instructions, responsibilities, capabilities, model provider, model name,
+      temperature, retry limit, permissions and a tool list. The seed defines 13 agents, but the
+      database is the source of truth after that.
+    </p>
+
+    <div class="grid g3">
+      <div class="card"><h4>Identity</h4><p class="mini">Name, department, category, role, description, system instructions.</p></div>
+      <div class="card"><h4>Model</h4><p class="mini">Provider, model name, temperature, max retries. Keys stay in server env only.</p></div>
+      <div class="card"><h4>Permissions</h4><p class="mini">Knowledge access, client data, external tools, and whether external actions need approval.</p></div>
+    </div>
+
+    <h3>Which provider is used?</h3>
+    <p>
+      New and unconfigured agents are bound to the first configured provider in this order:
+    </p>
+    <div class="states">
+      <span class="st start">Gemini</span><span class="st-arrow">→</span>
+      <span class="st">OpenAI</span><span class="st-arrow">→</span>
+      <span class="st">OpenRouter</span><span class="st-arrow">→</span>
+      <span class="st">Anthropic</span><span class="st-arrow">→</span>
+      <span class="st">OpenAI-compatible</span>
+    </div>
+    <p class="mini">
+      Gemini is first because its free tier is the zero-cost default. The simulated adapter is
+      never selected automatically; it only exists when <code>ALLOW_SIMULATED_AI=true</code>.
+      <code>DEFAULT_AI_PROVIDER</code> and <code>DEFAULT_AI_MODEL</code> override the order and
+      model. A provider with missing credentials is skipped.
+    </p>
+
+    <div class="note teal">
+      <strong>Live credential check</strong>
+      <code>npm run ai:check</code> (or <code>npm run ai:check gemini</code>) makes a minimal real
+      request and exits non-zero on failure. The Settings page exposes the same check as
+      <strong>Test connection</strong>. It never reports a fabricated success.
+    </div>
+
+    <h3>What the gateway does</h3>
+    <ul>
+      <li><strong>One entry point:</strong> <code>completeWithAgent()</code> in <code>src/lib/ai/gateway.ts</code>.</li>
+      <li><strong>Checks:</strong> provider exists, credentials are present, retry count is capped at 5.</li>
+      <li><strong>Retries:</strong> only retryable provider errors, with exponential backoff (400 ms, 800 ms, …).</li>
+      <li><strong>Timeout:</strong> <code>AI_TIMEOUT_MS</code>, default 60 seconds; artifact generation passes 90 seconds.</li>
+      <li><strong>Usage:</strong> provider, model, input/output tokens and cost are returned and stored.</li>
+      <li><strong>Failure:</strong> a <code>GatewayError</code> carries a clear message, never a fake result.</li>
+    </ul>
+  </section>
+
+  <!-- 08 -->
+  <section id="task">
+    <div class="sec-head">
+      <div class="sec-num">08</div>
+      <div>
+        <h2>Running a task, step by step</h2>
+        <p>From “Run task” to a stored result — or an honest failure.</p>
+      </div>
+    </div>
+
+    <div class="scroll-x">
+      <div class="flow">
+        <div class="fstep"><span class="n">1</span><b>Click Run</b><span><code>POST /api/tasks/[id]/run</code></span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">2</span><b>Checks</b><span>Task exists, not running/completed, agent assigned and active.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">3</span><b>Approval gate</b><span>If approval is required, stop and create a request.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">4</span><b>Build prompt</b><span>Agent identity + task + authorised knowledge.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">5</span><b>AI call</b><span>Gateway chooses provider, retries, enforces timeout.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">6</span><b>Store</b><span>Execution record, task output, event, audit.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">7</span><b>Finish</b><span>Completed, or failed with a real error.</span></div>
+      </div>
+    </div>
+
+    <h3>The detailed sequence</h3>
+    <ul class="tl">
+      <li>
+        <b>Load the task</b>
+        <span>If it is running or already completed/cancelled, the request is rejected. A task must have an assigned agent.</span>
+      </li>
+      <li>
+        <b>Check the agent</b>
+        <span>An <code>inactive</code> or <code>paused</code> agent cannot run. The agent's status later becomes <code>working</code>.</span>
+      </li>
+      <li>
+        <b>Approval gate</b>
+        <span>If <code>requiresApproval</code> is true and the task is not approved, the task moves to <code>awaiting_approval</code>, an approval row is created (if needed), and founders are notified. Nothing is sent to the AI yet.</span>
+      </li>
+      <li>
+        <b>Legal state transition</b>
+        <span>Backlog and pending tasks pass through <code>assigned</code>; failed tasks pass through <code>pending</code>. Illegal transitions are refused.</span>
+      </li>
+      <li>
+        <b>Create the execution record</b>
+        <span>A row in <code>agent_executions</code> starts as <code>running</code> with the provider and model.</span>
+      </li>
+      <li>
+        <b>Retrieve knowledge</b>
+        <span>Only if the agent has knowledge permission. Scopes are filtered by company, department, agent, project, and client (client scope only when <code>canAccessClientData</code> is true). At most five recent documents are added.</span>
+      </li>
+      <li>
+        <b>Call the model</b>
+        <span>The system prompt includes identity and operating rules: be concrete, never invent facts, never claim an external action, state what is missing. The task description and structured input follow. Max output is 1,500 tokens for task execution.</span>
+      </li>
+      <li>
+        <b>On success</b>
+        <span>The execution becomes <code>succeeded</code> with tokens, cost and latency. The task becomes <code>completed</code> and stores the text plus provider metadata. The agent returns to <code>idle</code>. A task event and audit entry are written.</span>
+      </li>
+      <li>
+        <b>On failure</b>
+        <span>The execution becomes <code>failed</code> with the real error, the task becomes <code>failed</code> with a failure reason and incremented retry count, the agent becomes <code>error</code>, and the audit records the failure. The API returns an error.</span>
+      </li>
+    </ul>
+
+    <h3>Task state machine</h3>
+    <div class="states">
+      <span class="st start">backlog</span><span class="st-arrow">→</span>
+      <span class="st">pending</span><span class="st-arrow">→</span>
+      <span class="st">assigned</span><span class="st-arrow">→</span>
+      <span class="st">running</span><span class="st-arrow">→</span>
+      <span class="st good">completed</span>
+    </div>
+    <div class="states">
+      <span class="st warn">awaiting_approval</span><span class="st-arrow">→</span>
+      <span class="st">assigned / running</span>
+      <span class="st-arrow">•</span>
+      <span class="st bad">failed</span><span class="st-arrow">→</span>
+      <span class="st">pending / assigned</span>
+      <span class="st-arrow">•</span>
+      <span class="st bad">cancelled</span>
+    </div>
+    <p class="mini">
+      Completed and cancelled are terminal. The allowed transitions are defined once in
+      <code>src/types/domain.ts</code> and enforced by the task service.
+    </p>
+
+    <div class="note amber">
+      <strong>“Run task” gives text. “Generate deliverable” gives a page.</strong>
+      Running a task executes the agent and stores its text output. To produce a real business
+      card or website, use the <strong>Web deliverable</strong> card on the task page, or the
+      <strong>Web pages</strong> card on a project.
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section id="approvals">
+    <div class="sec-head">
+      <div class="sec-num">09</div>
+      <div>
+        <h2>Human approvals</h2>
+        <p>The brake pedal that keeps AI work reviewable.</p>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="card">
+        <span class="tag amber">Paused</span>
+        <h4>Task requires approval</h4>
+        <p class="mini">
+          The task moves to <code>awaiting_approval</code>. An approval row is created with type
+          <code>task</code>. Founders see it in <strong>Approvals</strong> and get a notification.
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag green">Approved</span>
+        <h4>Decision: approve</h4>
+        <p class="mini">
+          The approval is marked <code>approved</code>. The task moves to <code>assigned</code>
+          (or <code>pending</code> if that transition is illegal). It can now be run.
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag red">Rejected</span>
+        <h4>Decision: reject</h4>
+        <p class="mini">
+          The approval is marked <code>rejected</code>. The task moves to <code>pending</code>,
+          the decision note is stored, and the task cannot run until the approval is reset.
+        </p>
+      </div>
+    </div>
+
+    <h3>What an approval can represent</h3>
+    <div class="chips">
+      <span class="chip">task</span>
+      <span class="chip">milestone</span>
+      <span class="chip">deliverable</span>
+      <span class="chip">deployment</span>
+      <span class="chip">external_message</span>
+      <span class="chip">financial</span>
+    </div>
+    <p class="mini">
+      Only task and milestone flows are fully wired in the current build. The other types exist
+      in the vocabulary for future integrations; the system does not pretend they are automatic.
+    </p>
+
+    <h3>Client-side milestone decisions</h3>
+    <p>
+      Clients can approve a milestone or request a revision from the portal. That decision:
+    </p>
+    <ul>
+      <li>updates the milestone to <code>approved</code> or back to <code>in_progress</code>;</li>
+      <li>writes an approval row with type <code>milestone</code>;</li>
+      <li>posts a client-visible project update;</li>
+      <li>moves the project to <code>in_progress</code> or <code>awaiting_client</code>;</li>
+      <li>notifies the founders and writes an audit entry.</li>
+    </ul>
+  </section>
+
+  <!-- 10 -->
+  <section id="business">
+    <div class="sec-head">
+      <div class="sec-num">10</div>
+      <div>
+        <h2>The business pipeline: lead → cash</h2>
+        <p>How a stranger becomes a client, a project, delivered work and a paid invoice.</p>
+      </div>
+    </div>
+
+    <div class="scroll-x">
+      <div class="flow tight">
+        <div class="fstep"><span class="n">1</span><b>Lead</b><span>Company, contact, value, source, follow-up date.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">2</span><b>Qualify</b><span>Status moves through researching, contacted, qualified, proposal sent, negotiation.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">3</span><b>Proposal</b><span>Scope, deliverables, price, validity.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">4</span><b>Accept</b><span>Creates a client (if needed) and a project with milestones.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">5</span><b>Deliver</b><span>Tasks, agent output, artifacts, updates, approvals.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">6</span><b>Invoice</b><span>Line items, tax, total, due date.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">7</span><b>Payment</b><span>Recorded against the invoice; revenue appears in finance.</span></div>
+      </div>
+    </div>
+
+    <h3>Leads</h3>
+    <p>
+      A lead stores company and contact details, industry, source, estimated value, status,
+      follow-up date and notes. Activities record calls, emails, meetings and conversions.
+      Converting a lead creates an active client and marks the lead <code>won</code>. A lost lead
+      cannot be converted.
+    </p>
+
+    <h3>Proposals</h3>
+    <p>
+      A proposal belongs to a client or a lead. It stores title, scope, deliverables, price and
+      status. Statuses are <code>draft</code>, <code>sent</code>, <code>accepted</code>,
+      <code>rejected</code> and <code>expired</code>.
+    </p>
+    <div class="note teal">
+      <strong>Accepting a proposal is a real action</strong>
+      If the proposal has a lead but no client, a client is created from the lead. Then a project
+      is created with status <code>planning</code>, the proposal scope as the description, the
+      deliverables as requirements, the price as the budget, and the right milestone template.
+      The proposal becomes <code>accepted</code>. Accepting twice is refused.
+    </div>
+
+    <h3>Projects and milestone progress</h3>
+    <p>
+      Creating a project can copy a service-specific milestone template: website, mobile app, AI
+      solution, marketing, design, or a generic template. Progress is calculated from the
+      recorded statuses, so the portal cannot show progress the work has not reached.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Milestone status</th><th>Weight</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>pending</code></td><td>0%</td><td>Not started.</td></tr>
+          <tr><td><code>in_progress</code></td><td>50%</td><td>Work underway.</td></tr>
+          <tr><td><code>awaiting_approval</code></td><td>75%</td><td>Waiting for internal or client sign-off.</td></tr>
+          <tr><td><code>approved</code></td><td>100%</td><td>Accepted.</td></tr>
+          <tr><td><code>completed</code></td><td>100%</td><td>Finished.</td></tr>
+          <tr><td><code>blocked</code></td><td>0%</td><td>Cannot proceed; does not inflate progress.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mini">
+      Overall progress = average milestone weight, rounded. No milestones means 0%. The “next
+      milestone” is the first open milestone by position.
+    </p>
+
+    <h3>Finance</h3>
+    <ul>
+      <li><strong>Invoices</strong> have a unique number, issue/due dates, subtotal, tax, total, currency, notes and line items.</li>
+      <li><strong>Statuses:</strong> <code>draft</code>, <code>sent</code>, <code>partially_paid</code>, <code>paid</code>, <code>overdue</code>, <code>void</code>.</li>
+      <li><strong>Payments</strong> are recorded against an invoice with amount, method, reference and date. A void invoice rejects payments.</li>
+      <li><strong>Outstanding</strong> is derived: invoice total minus recorded payments, never a hand-typed number.</li>
+      <li><strong>Portal visibility:</strong> draft invoices are never shown to clients.</li>
+    </ul>
+  </section>
+
+  <!-- 11 -->
+  <section id="artifacts">
+    <div class="sec-head">
+      <div class="sec-num">11</div>
+      <div>
+        <h2>Business cards and websites</h2>
+        <p>The artifact pipeline: from a brief to a real, publishable page.</p>
+      </div>
+    </div>
+
+    <div class="scroll-x">
+      <div class="flow">
+        <div class="fstep"><span class="n">1</span><b>Brief</b><span>Type, title, brand and contact details.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">2</span><b>AI spec</b><span>The model returns one JSON object, not HTML.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">3</span><b>Validate</b><span>Zod checks lengths, colours and structure. One repair attempt.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">4</span><b>Render</b><span>Server builds escaped, script-free HTML.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">5</span><b>Draft</b><span>Stored in <code>web_artifacts</code>; staff preview only.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">6</span><b>Publish</b><span>Unguessable <code>/s/&lt;slug&gt;</code>; client portal lists it.</span></div>
+      </div>
+    </div>
+
+    <h3>Two kinds of deliverable</h3>
+    <div class="grid g2">
+      <div class="card">
+        <span class="tag blue">business_card</span>
+        <h4>Digital business card</h4>
+        <p class="mini">
+          Name, role, company, tagline, about, email, phone, website, location, links and an
+          accent colour. Includes a <strong>Save contact</strong> button that downloads a
+          <code>.vcf</code> vCard generated on the server.
+        </p>
+      </div>
+      <div class="card">
+        <span class="tag violet">website</span>
+        <h4>One-page website</h4>
+        <p class="mini">
+          Brand, eyebrow, hero headline and subtext, call to action, sections, services,
+          optional testimonials, contact block and footer. Responsive, self-contained, no
+          external assets.
+        </p>
+      </div>
+    </div>
+
+    <h3>Why the model never writes HTML</h3>
+    <p>
+      The AI is asked for a <strong>structured JSON spec</strong>. The server validates it and
+      renders a fixed template. This is the difference between “the model wrote a page” and “the
+      model filled a page”. It means:
+    </p>
+    <ul>
+      <li>every text value is HTML-escaped before it reaches the page;</li>
+      <li>URLs are limited to <code>http(s)</code>, <code>mailto</code>, <code>tel</code> and same-page <code>#anchors</code>;</li>
+      <li>no scripts are ever emitted, so a published page cannot run code on our origin;</li>
+      <li>a bad response gets one repair attempt, then an honest error — no broken page is stored.</li>
+    </ul>
+
+    <div class="note red">
+      <strong>Defence in depth</strong>
+      Published pages are served with a sandbox Content-Security-Policy
+      (<code>default-src 'none'; style-src 'unsafe-inline'; img-src data:</code>),
+      <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: no-referrer</code>,
+      and <code>X-Robots-Tag: noindex, nofollow</code>. Even if a future renderer had a bug,
+      scripts and forms are blocked.
+    </div>
+
+    <h3>Who can see what</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Audience</th><th>Draft</th><th>Published</th><th>How they reach it</th></tr></thead>
+        <tbody>
+          <tr><td>Founder / staff</td><td class="tick">Yes</td><td class="tick">Yes</td><td><code>/artifacts</code>, project <strong>Web pages</strong> card, task <strong>Web deliverable</strong> card, staff preview API.</td></tr>
+          <tr><td>Client</td><td class="cross">No</td><td class="tick">Yes</td><td>Their portal project page, only if the artifact belongs to their project and client.</td></tr>
+          <tr><td>Public</td><td class="cross">No</td><td class="tick">Yes</td><td>The unguessable <code>/s/&lt;slug&gt;</code> link.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Where to generate and manage</h3>
+    <div class="grid g3">
+      <div class="card">
+        <h4>Task → Web deliverable</h4>
+        <p class="mini">Generate from a task. The assigned agent's provider is used when available; the page links back to the task.</p>
+      </div>
+      <div class="card">
+        <h4>Project → Web pages</h4>
+        <p class="mini">Generate for a project with the client already attached; manage drafts and published pages in place.</p>
+      </div>
+      <div class="card">
+        <h4>Sidebar → Web deliverables</h4>
+        <p class="mini">Global founder/staff list of every page across clients and projects, drafts included, with preview, download, publish and unpublish.</p>
+      </div>
+    </div>
+
+    <div class="note amber">
+      <strong>Preview and download</strong>
+      <code>/api/artifacts/&lt;id&gt;/preview</code> is staff-only and works for drafts.
+      Add <code>?download=1</code> to receive a standalone HTML file. The public
+      <code>/s/&lt;slug&gt;</code> route serves only published rows.
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section id="portal">
+    <div class="sec-head">
+      <div class="sec-num">12</div>
+      <div>
+        <h2>The client portal journey</h2>
+        <p>What a client sees, what they can do, and why they cannot see anyone else.</p>
+      </div>
+    </div>
+
+    <div class="scroll-x">
+      <div class="flow tight">
+        <div class="fstep"><span class="n">1</span><b>Portal login</b><span><code>/portal/login</code>; client role only.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">2</span><b>Overview</b><span>Their projects, progress, outstanding balance, recent updates, open tickets.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">3</span><b>Project</b><span>Milestones, client-visible updates, deliverables, published web pages.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">4</span><b>Approve</b><span>Approve a milestone or request a revision with a note.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">5</span><b>Invoices</b><span>Non-draft invoices and paid amounts. No online payment yet.</span></div>
+        <div class="farrow">→</div>
+        <div class="fstep"><span class="n">6</span><b>Talk</b><span>Messages and support tickets; founders are notified.</span></div>
+      </div>
+    </div>
+
+    <h3>What the portal queries</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Data</th><th>Filter applied</th></tr></thead>
+        <tbody>
+          <tr><td>Projects</td><td><code>projects.client_id = session.clientId</code></td></tr>
+          <tr><td>Milestones</td><td>Project belongs to the client <strong>and</strong> <code>client_visible = true</code></td></tr>
+          <tr><td>Project updates</td><td>Project belongs to the client <strong>and</strong> <code>client_visible = true</code></td></tr>
+          <tr><td>File deliverables</td><td><code>client_visible = true</code></td></tr>
+          <tr><td>Web artifacts</td><td>Project and client match <strong>and</strong> status is <code>published</code></td></tr>
+          <tr><td>Invoices</td><td>Client matches <strong>and</strong> status is not <code>draft</code></td></tr>
+          <tr><td>Conversations / tickets</td><td>Client matches</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note teal">
+      <strong>Tenant isolation is tested</strong>
+      Integration tests create a second client and prove that its project, invoice, and
+      published artifact do not appear for the demo client. A project ID from another tenant
+      returns 404, not “forbidden” — it does not confirm the record exists.
+    </div>
+
+    <h3>Portal progress is honest</h3>
+    <p>
+      The portal does not store a percentage. It reads client-visible milestones and computes
+      progress with the same function the internal project page uses. If a milestone is hidden
+      from the client, it is excluded from the client's view.
+    </p>
+  </section>
+
+  <!-- 13 -->
+  <section id="support">
+    <div class="sec-head">
+      <div class="sec-num">13</div>
+      <div>
+        <h2>Messages, support and knowledge</h2>
+        <p>The communication layer and the context agents are allowed to use.</p>
+      </div>
+    </div>
+
+    <h3>Messages</h3>
+    <p>
+      Conversations are linked to a client and optionally a project. Internal staff see all
+      conversations; a client sees only their own. Messages store the sender role, so the UI can
+      distinguish staff from client. Sending a message updates the conversation timestamp and
+      writes an audit entry.
+    </p>
+
+    <h3>Support tickets</h3>
+    <p>
+      A client can open a ticket with subject, description and priority. The ticket starts
+      <code>open</code>; staff can move it through <code>in_progress</code>,
+      <code>resolved</code> and <code>closed</code>. New client tickets notify the founders and
+      appear in the internal support page.
+    </p>
+
+    <h3>Knowledge documents</h3>
+    <p>
+      Knowledge is how an agent gets company context without dumping the whole database into a
+      prompt. Each document has a scope:
+    </p>
+    <div class="chips">
+      <span class="chip">company</span>
+      <span class="chip">department</span>
+      <span class="chip">agent</span>
+      <span class="chip">client</span>
+      <span class="chip">project</span>
+    </div>
+    <p class="mini">
+      During task execution, the agent only retrieves documents in scopes it is allowed to see.
+      Client-scoped knowledge additionally requires <code>canAccessClientData</code>. At most five
+      recent documents are included, so prompts stay bounded.
+    </p>
+  </section>
+
+  <!-- 14 -->
+  <section id="automation">
+    <div class="sec-head">
+      <div class="sec-num">14</div>
+      <div>
+        <h2>Automation and scheduled workflows</h2>
+        <p>Five real workflows, callable manually or by Inngest cron.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workflow</th><th>Schedule</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Daily company report</strong></td><td>08:00 daily</td><td>Summarises real agent, task, project, client and approval counts for the founder.</td></tr>
+          <tr><td><strong>Lead follow-up reminders</strong></td><td>09:00 daily</td><td>Notifies the founder about leads whose follow-up date has passed.</td></tr>
+          <tr><td><strong>Project deadline check</strong></td><td>09:00 daily</td><td>Flags projects due within seven days or already overdue.</td></tr>
+          <tr><td><strong>System health check</strong></td><td>Every 30 minutes</td><td>Measures database latency and records agents stuck in an error state.</td></tr>
+          <tr><td><strong>Overdue invoice check</strong></td><td>10:00 daily</td><td>Finds unpaid invoices past due and notifies the founder.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>How a run is recorded</h3>
+    <ul class="tl">
+      <li><b>Create a run row</b><span>Status <code>running</code>, trigger type (manual, cron or event), and a start time.</span></li>
+      <li><b>Run the handler</b><span>The named handler executes against real data. There is no generic “do something” prompt.</span></li>
+      <li><b>Store the result</b><span>On success: status <code>succeeded</code>, output JSON, duration and finish time. On failure: status <code>failed</code> with the real error.</span></li>
+      <li><b>Audit it</b><span>A workflow run entry records the trigger, run ID and duration.</span></li>
+    </ul>
+
+    <p class="mini">
+      Manual runs work without Inngest. When <code>INNGEST_EVENT_KEY</code> and
+      <code>INNGEST_SIGNING_KEY</code> are configured, the Inngest functions call the exact same
+      runner on their cron schedule. A crash leaves a visible <code>running</code> record rather
+      than silently losing the run.
+    </p>
+  </section>
+
+  <!-- 15 -->
+  <section id="security">
+    <div class="sec-head">
+      <div class="sec-num">15</div>
+      <div>
+        <h2>Security model</h2>
+        <p>The boundaries that keep tenants, secrets and generated pages contained.</p>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h4>Authentication</h4>
+        <ul class="mini">
+          <li>Passwords are hashed with scrypt (salted, constant-time comparison).</li>
+          <li>Session tokens are random and stored only as SHA-256 hashes.</li>
+          <li>Cookies are HTTP-only, SameSite=Lax, 7 days, Secure in production.</li>
+          <li>Login attempts are rate limited per IP and per account.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Authorisation</h4>
+        <ul class="mini">
+          <li>Role guards run on the server for pages and API routes.</li>
+          <li>Founder/staff and client are separate app surfaces.</li>
+          <li>Every portal query is filtered by the authenticated client ID.</li>
+          <li>Client-visible flags gate milestones, deliverables and updates.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Request safety</h4>
+        <ul class="mini">
+          <li>Zod validates every API body and enum.</li>
+          <li>Cookie-authenticated mutations use same-origin checks against CSRF.</li>
+          <li>Drizzle uses parameterised SQL, not string concatenation.</li>
+          <li>Errors are normalised by a shared API error handler.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Generated content</h4>
+        <ul class="mini">
+          <li>Model output is escaped text, never raw markup.</li>
+          <li>URLs are allow-listed to http(s), mailto, tel and #anchors.</li>
+          <li>Pages are script-free and served under a sandbox CSP.</li>
+          <li>Published pages are noindex and have unguessable slugs.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Secrets</h4>
+        <ul class="mini">
+          <li>Provider keys live only in server environment variables.</li>
+          <li>No key is ever sent to the browser or stored in the database.</li>
+          <li><code>.env.local</code> is not committed.</li>
+          <li>Provider status endpoints report configured/missing, not values.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Auditability</h4>
+        <ul class="mini">
+          <li>Logins, agent changes, task runs, approvals, finance, workflow runs and portal actions are audited.</li>
+          <li>Agent executions store provider, model, tokens, cost and latency.</li>
+          <li>Task events give a human-readable timeline.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note amber">
+      <strong>Known limitation</strong>
+      The login rate limiter is in-memory and per-process. Before running multiple app instances,
+      replace it with a shared store (for example Redis or a database-backed limiter).
+    </div>
+
+    <div class="note red">
+      <strong>Deliberately not executable</strong>
+      Email, payments, deployment and other external actions are listed in the permission
+      catalogue but are not wired to real integrations. The system does not pretend an external
+      action happened. Each one needs a dedicated integration and approval flow first.
+    </div>
+  </section>
+
+  <!-- 16 -->
+  <section id="run">
+    <div class="sec-head">
+      <div class="sec-num">16</div>
+      <div>
+        <h2>Running the project locally</h2>
+        <p>From a clean clone to a working console and portal.</p>
+      </div>
+    </div>
+
+    <h3>Prerequisites</h3>
+    <ul>
+      <li>Node.js 22+ and npm.</li>
+      <li>No database server is required for local development: the default is PGlite in <code>.data/nexa</code>.</li>
+      <li>An AI key is optional for booting, but required for real agent work. Gemini is the zero-cost default.</li>
+    </ul>
+
+    <h3>First run</h3>
+    <pre><code>npm install
+cp .env.example .env.local   # optional for local development
+npm run dev</code></pre>
+    <p>
+      Open <code>http://127.0.0.1:3000</code>. On first boot the app creates the embedded
+      database, applies every migration in <code>drizzle/</code>, and seeds the 13 agents. In
+      development it also creates the demo accounts and sample client/project data.
+    </p>
+
+    <h3>Development accounts</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Area</th><th>Email</th><th>Password</th></tr></thead>
+        <tbody>
+          <tr><td>Control center (founder)</td><td><code>founder@nexalabs.local</code></td><td><code>nexa-dev-password</code></td></tr>
+          <tr><td>Client portal (sample client)</td><td><code>client@nexalabs.local</code></td><td><code>nexa-dev-client</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mini">
+      These development credentials are never created when <code>NODE_ENV=production</code>.
+      Set <code>FOUNDER_EMAIL</code> and <code>FOUNDER_PASSWORD</code> before deploying.
+      Set <code>SEED_DEMO_DATA=false</code> to skip sample data.
+    </p>
+
+    <h3>Environment variables that matter</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Variable</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>DATABASE_URL</code></td><td>Real PostgreSQL/Neon connection. Unset means embedded PGlite.</td></tr>
+          <tr><td><code>FOUNDER_EMAIL</code>, <code>FOUNDER_PASSWORD</code></td><td>Bootstrap founder account; required in production.</td></tr>
+          <tr><td><code>DEMO_CLIENT_PASSWORD</code></td><td>Password for the demo client account when demo data is enabled.</td></tr>
+          <tr><td><code>GEMINI_API_KEY</code>, <code>GEMINI_MODEL</code></td><td>Zero-cost default provider and model.</td></tr>
+          <tr><td><code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>OPENROUTER_API_KEY</code></td><td>Optional alternative providers.</td></tr>
+          <tr><td><code>DEFAULT_AI_PROVIDER</code>, <code>DEFAULT_AI_MODEL</code></td><td>Override automatic provider/model selection.</td></tr>
+          <tr><td><code>AI_TIMEOUT_MS</code></td><td>Provider request timeout, default 60000 ms.</td></tr>
+          <tr><td><code>ALLOW_SIMULATED_AI</code></td><td>Development/test only; never enable in production.</td></tr>
+          <tr><td><code>INNGEST_EVENT_KEY</code>, <code>INNGEST_SIGNING_KEY</code></td><td>Optional cron scheduling.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Commands</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>npm run dev</code></td><td>Development server on 127.0.0.1:3000.</td></tr>
+          <tr><td><code>npm run build</code></td><td>Production build.</td></tr>
+          <tr><td><code>npm start</code></td><td>Start the production server.</td></tr>
+          <tr><td><code>npm run typecheck</code></td><td>TypeScript with no emit.</td></tr>
+          <tr><td><code>npm run lint</code></td><td>ESLint.</td></tr>
+          <tr><td><code>npm test</code></td><td>Vitest suite (unit + in-memory database integration).</td></tr>
+          <tr><td><code>npm run db:seed</code></td><td>Apply migrations and seed an existing/empty database.</td></tr>
+          <tr><td><code>npm run ai:check</code></td><td>Live diagnostic request to each configured provider.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Deployment shape</h3>
+    <ul>
+      <li><strong>Database:</strong> set <code>DATABASE_URL</code> to Neon or another PostgreSQL server.</li>
+      <li><strong>Secrets:</strong> set the founder password and AI keys in the host environment.</li>
+      <li><strong>Migrations:</strong> they run automatically on startup and are tracked in <code>_nexa_migrations</code>.</li>
+      <li><strong>Background jobs:</strong> optional Inngest deployment; without it, workflows still run manually.</li>
+    </ul>
+  </section>
+
+  <!-- 17 -->
+  <section id="recipes">
+    <div class="sec-head">
+      <div class="sec-num">17</div>
+      <div>
+        <h2>Common tasks, as recipes</h2>
+        <p>The shortest path through the UI for the things you will actually do.</p>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <span class="tag blue">Recipe 1</span>
+        <h4>Create a client and a project</h4>
+        <ol class="mini">
+          <li>Open <strong>Clients</strong> → add the client.</li>
+          <li>Open <strong>Projects</strong> → <strong>New project</strong>.</li>
+          <li>Choose the client and service type. The matching milestone template is created.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag blue">Recipe 2</span>
+        <h4>Run an AI task</h4>
+        <ol class="mini">
+          <li>Open <strong>Tasks</strong> → <strong>New task</strong>.</li>
+          <li>Assign an agent and, optionally, a project and client.</li>
+          <li>Open the task → <strong>Run task</strong>.</li>
+          <li>Read the output in the task record; check the execution history for provider, model, tokens and latency.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag violet">Recipe 3</span>
+        <h4>Generate and publish a web page</h4>
+        <ol class="mini">
+          <li>Open a project → <strong>Web pages</strong>, or a task → <strong>Web deliverable</strong>.</li>
+          <li>Choose <strong>Digital business card</strong> or <strong>Website</strong>, add the brief, click <strong>Generate</strong>.</li>
+          <li>Preview it, then click <strong>Publish</strong>.</li>
+          <li>Open the public <code>/s/&lt;slug&gt;</code> link, or let the client see it in their portal project page.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag green">Recipe 4</span>
+        <h4>Send an invoice and record a payment</h4>
+        <ol class="mini">
+          <li>Open <strong>Finance</strong> → create an invoice for the client and project.</li>
+          <li>Add the line item, quantity, unit price, tax and due date.</li>
+          <li>Set the status to <code>sent</code> so it appears in the portal.</li>
+          <li>Record the payment when it arrives. Outstanding is recalculated from payments.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag green">Recipe 5</span>
+        <h4>Give a client portal access</h4>
+        <ol class="mini">
+          <li>A client user needs a row in <code>users</code> with role <code>client</code> and the matching <code>client_id</code>.</li>
+          <li>There is no self-service onboarding UI yet; create the account in the database or extend the client page.</li>
+          <li>Send the client to <code>/portal/login</code>, never <code>/login</code>.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag amber">Recipe 6</span>
+        <h4>Add company knowledge for agents</h4>
+        <ol class="mini">
+          <li>Open <strong>Knowledge</strong> → add a document.</li>
+          <li>Pick a scope: company, department, agent, client or project.</li>
+          <li>An agent only receives documents in scopes it is allowed to see; client scope also needs client-data permission.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag amber">Recipe 7</span>
+        <h4>Approve blocked work</h4>
+        <ol class="mini">
+          <li>Open <strong>Approvals</strong> or the notification.</li>
+          <li>Approve or reject with an optional note.</li>
+          <li>An approved task returns to <code>assigned</code> and can be run; a rejected one needs a reset.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <span class="tag violet">Recipe 8</span>
+        <h4>Connect or verify an AI provider</h4>
+        <ol class="mini">
+          <li>Put the key in <code>.env.local</code> (server only).</li>
+          <li>Run <code>npm run ai:check gemini</code> or use <strong>Settings → Test connection</strong>.</li>
+          <li>If agents still point at an unconfigured model, update the agent's provider/model or rely on the default resolver for unconfigured agents.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 -->
+  <section id="scope">
+    <div class="sec-head">
+      <div class="sec-num">18</div>
+      <div>
+        <h2>What is built, and what is not</h2>
+        <p>An honest scope statement, so nobody expects a feature that is still a stub.</p>
+      </div>
+    </div>
+
+    <h3>Implemented and working</h3>
+    <div class="grid g2">
+      <div class="card">
+        <span class="tag green">Yes</span>
+        <h4>Internal operations</h4>
+        <ul class="mini">
+          <li>Dashboard, analytics, notifications and audit logs.</li>
+          <li>13 seeded agents with editable configuration and permissions.</li>
+          <li>Task creation, assignment, execution, event timeline and approvals.</li>
+          <li>Projects, milestone templates, progress, updates and deliverables.</li>
+          <li>Clients, leads, lead activities, proposals and proposal acceptance.</li>
+          <li>Invoices, line items, payments, expenses and finance summary.</li>
+          <li>Knowledge documents, internal messages and support.</li>
+          <li>Five workflows with manual runs and optional Inngest cron.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag green">Yes</span>
+        <h4>Client delivery</h4>
+        <ul class="mini">
+          <li>Separate, tenant-scoped client portal login.</li>
+          <li>Portal overview, projects, milestones and progress.</li>
+          <li>Client milestone approval or revision request.</li>
+          <li>Non-draft invoices and recorded paid amounts.</li>
+          <li>Portal messages and support tickets.</li>
+          <li>Published web pages listed on the client project page.</li>
+          <li>Digital business cards with vCard download.</li>
+          <li>One-page websites, generated, previewed, downloaded and published.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Deliberate gaps</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Area</th><th>Status</th><th>What that means</th></tr></thead>
+        <tbody>
+          <tr><td>Email, payments, deployment</td><td class="cross">Not integrated</td><td>Listed in the permission catalogue but not executable. No fake “sent” claims.</td></tr>
+          <tr><td>Inngest cron against a live deployment</td><td class="cross">Not verified here</td><td>Manual runs work; the Inngest functions are wired but need a real deployment to validate.</td></tr>
+          <tr><td>Client self-service onboarding</td><td class="cross">Not built</td><td>Client users are created directly or by extending the client page; there is no invite flow.</td></tr>
+          <tr><td>Password reset</td><td class="cross">Not built</td><td>No forgot-password flow yet.</td></tr>
+          <tr><td>Shared rate limiter</td><td class="cross">Not built</td><td>In-memory per process; needs Redis or a database-backed store for multiple instances.</td></tr>
+          <tr><td>First-class “Order” entity</td><td class="cross">Not built</td><td>An accepted proposal creates a project directly.</td></tr>
+          <tr><td>Multi-page sites, image generation</td><td class="cross">Not built</td><td>Current artifacts are a business card or a one-page site, text and CSS only.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 19 -->
+  <section id="trouble">
+    <div class="sec-head">
+      <div class="sec-num">19</div>
+      <div>
+        <h2>Troubleshooting</h2>
+        <p>The failures you are most likely to see, and what they actually mean.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>“I completed a business-card task but only got text.”</td>
+            <td>Running a task executes the agent and stores text. It is not the artifact generator.</td>
+            <td>Open the task → <strong>Web deliverable</strong>, choose the type and brief, then <strong>Generate deliverable</strong>. Or use a project's <strong>Web pages</strong> card.</td>
+          </tr>
+          <tr>
+            <td>Provider returns 404 / model not found.</td>
+            <td>The configured model was retired or is not available to that key.</td>
+            <td>Update <code>GEMINI_MODEL</code> (default <code>gemini-3.5-flash-lite</code>) or the agent's model name. Run <code>npm run ai:check gemini</code>.</td>
+          </tr>
+          <tr>
+            <td><code>EAI_AGAIN</code> or <code>UND_ERR_CONNECT_TIMEOUT</code>.</td>
+            <td>The server cannot resolve or reach the provider or database.</td>
+            <td>Check network/DNS and retry. This is an environment failure, not a code failure.</td>
+          </tr>
+          <tr>
+            <td>“No AI provider is configured.”</td>
+            <td>No key is present, or the selected provider is missing credentials.</td>
+            <td>Add the key, run the check, and confirm the agent's provider. The system will not fabricate output.</td>
+          </tr>
+          <tr>
+            <td>Artifact link returns 404.</td>
+            <td>The artifact is a draft, the slug is wrong, or the page was unpublished.</td>
+            <td>Open <strong>Web deliverables</strong> as staff and publish it, or use the staff preview.</td>
+          </tr>
+          <tr>
+            <td>Login loops or redirects to the other login.</td>
+            <td>Wrong door: an internal user at <code>/portal/login</code>, or a client at <code>/login</code>.</td>
+            <td>Use <code>/login</code> for founder/staff and <code>/portal/login</code> for clients.</td>
+          </tr>
+          <tr>
+            <td>Client cannot see a project, invoice or page.</td>
+            <td>Tenant mismatch, a client-visible flag is off, the invoice is a draft, or the page is unpublished.</td>
+            <td>Check the client ID on the record, the visibility flag, the invoice status, and the artifact status.</td>
+          </tr>
+          <tr>
+            <td>Task is stuck at <code>awaiting_approval</code>.</td>
+            <td>The task was configured to require approval and nobody has decided yet.</td>
+            <td>Open <strong>Approvals</strong> and approve or reject. An approval moves it back to <code>assigned</code>.</td>
+          </tr>
+          <tr>
+            <td>Task failed and the agent shows <code>error</code>.</td>
+            <td>The provider call failed; the real error is in the execution record and task event.</td>
+            <td>Read the failure reason, fix the provider/config, then reactivate the agent and rerun. Retry count increments automatically.</td>
+          </tr>
+          <tr>
+            <td>Project progress looks wrong.</td>
+            <td>Progress is derived from milestone statuses, not a typed number.</td>
+            <td>Update the milestone statuses. Pending/blocked are 0%, in-progress 50%, awaiting approval 75%, approved/completed 100%.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note blue">
+      <strong>Debugging order that saves time</strong>
+      First confirm the row exists in the database, then confirm the service can read it, then
+      confirm the page/API guard allows the role, and only then look at the UI. Most “missing
+      data” reports are a visibility flag or a tenant mismatch, not a rendering bug.
+    </div>
+  </section>
+
+  <!-- 20 -->
+  <section id="glossary">
+    <div class="sec-head">
+      <div class="sec-num">20</div>
+      <div>
+        <h2>Glossary</h2>
+        <p>Short definitions for the words used across the codebase.</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Term</th><th>Meaning here</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Agent</strong></td><td>A configured AI worker row: identity, model, permissions and tools. It acts only when a task is run.</td></tr>
+          <tr><td><strong>Execution</strong></td><td>One real model call for a task, with provider, model, tokens, cost, latency and status.</td></tr>
+          <tr><td><strong>Task</strong></td><td>A unit of work with a state machine; can require approval and produces text and/or artifacts.</td></tr>
+          <tr><td><strong>Approval</strong></td><td>A human decision row that can pause a task, milestone or other action.</td></tr>
+          <tr><td><strong>Milestone</strong></td><td>A delivery checkpoint. Its status drives project progress.</td></tr>
+          <tr><td><strong>Deliverable</strong></td><td>A file reference or project output; separate from a generated web artifact.</td></tr>
+          <tr><td><strong>Artifact</strong></td><td>A generated business card or website row in <code>web_artifacts</code>, with a validated spec and rendered HTML.</td></tr>
+          <tr><td><strong>Spec</strong></td><td>The structured JSON the model returns for an artifact. Validated before rendering.</td></tr>
+          <tr><td><strong>Publish</strong></td><td>Makes an artifact reachable at <code>/s/&lt;slug&gt;</code> and visible to the owning client.</td></tr>
+          <tr><td><strong>Portal</strong></td><td>The client-facing app at <code>/portal</code>, scoped by the authenticated client ID.</td></tr>
+          <tr><td><strong>Tenant</strong></td><td>One client account and all the data that belongs to it.</td></tr>
+          <tr><td><strong>Gateway</strong></td><td>The single server entry point for model calls; handles provider selection, retries and timeouts.</td></tr>
+          <tr><td><strong>Provider</strong></td><td>A model vendor adapter: Gemini, OpenAI, OpenRouter, Anthropic, OpenAI-compatible or simulated.</td></tr>
+          <tr><td><strong>Workflow</strong></td><td>A named scheduled job with a real handler; every run is recorded.</td></tr>
+          <tr><td><strong>Audit log</strong></td><td>An append-only record of important actions, used for traceability.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 21 -->
+  <section id="appendix">
+    <div class="sec-head">
+      <div class="sec-num">21</div>
+      <div>
+        <h2>Appendix: file and API map</h2>
+        <p>Where to look when you need to change something.</p>
+      </div>
+    </div>
+
+    <h3>Key directories</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Path</th><th>What lives there</th></tr></thead>
+        <tbody>
+          <tr><td><code>src/app/(internal)/</code></td><td>Founder/staff console pages: dashboard, agents, tasks, approvals, projects, clients, leads, proposals, finance, knowledge, messages, support, analytics, workflows, settings, artifacts.</td></tr>
+          <tr><td><code>src/app/portal/</code></td><td>Client portal pages and portal login.</td></tr>
+          <tr><td><code>src/app/api/</code></td><td>48 authenticated route handlers (plus the public Inngest handler).</td></tr>
+          <tr><td><code>src/app/s/[slug]/</code></td><td>Public published-artifact route.</td></tr>
+          <tr><td><code>src/components/</code></td><td>UI primitives, layout/sidebar, artifacts list, auth forms, dashboard widgets.</td></tr>
+          <tr><td><code>src/db/</code></td><td>Drizzle schema, connection factory, migrations runner, seed.</td></tr>
+          <tr><td><code>src/lib/agents/</code></td><td>Agent service, execution engine, permissions and views.</td></tr>
+          <tr><td><code>src/lib/ai/</code></td><td>Gateway, provider adapters, defaults, health checks, costs and types.</td></tr>
+          <tr><td><code>src/lib/artifacts/</code></td><td>Spec schemas, generation, escaped rendering, storage service and serving headers.</td></tr>
+          <tr><td><code>src/lib/auth/</code></td><td>Sessions, scrypt passwords, guards and rate limiting.</td></tr>
+          <tr><td><code>src/lib/portal/</code></td><td>Tenant-scoped portal queries and mutations.</td></tr>
+          <tr><td><code>src/lib/workflows/</code></td><td>Workflow catalogue, runner and Inngest functions.</td></tr>
+          <tr><td><code>src/lib/{tasks,projects,clients,leads,proposals,finance,knowledge,messages}/</code></td><td>Domain services for the rest of the business.</td></tr>
+          <tr><td><code>src/types/domain.ts</code></td><td>Shared unions, labels, task transitions and service types.</td></tr>
+          <tr><td><code>drizzle/</code></td><td>SQL migrations, applied transactionally and tracked in <code>_nexa_migrations</code>.</td></tr>
+          <tr><td><code>docs/DEVELOPMENT_PROGRESS.md</code></td><td>Current state, decisions and next steps.</td></tr>
+          <tr><td><code>scripts/</code></td><td>Database seed and AI provider check.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>API groups</h3>
+    <div class="grid g2">
+      <div class="card">
+        <h4>Operations</h4>
+        <p class="mini">
+          <code>/api/agents</code>, <code>/api/agents/[id]</code>,
+          <code>/api/agents/[id]/status</code>, <code>/api/tasks</code>,
+          <code>/api/tasks/[id]</code>, <code>/api/tasks/[id]/run</code>,
+          <code>/api/tasks/[id]/cancel</code>, <code>/api/tasks/[id]/approval</code>,
+          <code>/api/approvals</code>, <code>/api/approvals/[id]</code>,
+          <code>/api/workflows/[id]/run</code>, <code>/api/notifications/…</code>.
+        </p>
+      </div>
+      <div class="card">
+        <h4>Delivery</h4>
+        <p class="mini">
+          <code>/api/projects</code>, <code>/api/projects/[id]</code>,
+          <code>/api/projects/[id]/updates</code>, <code>/api/milestones</code>,
+          <code>/api/milestones/[id]</code>, <code>/api/deliverables</code>,
+          <code>/api/artifacts</code>, <code>/api/artifacts/[id]/preview</code>,
+          <code>/api/artifacts/[id]/status</code>.
+        </p>
+      </div>
+      <div class="card">
+        <h4>Business</h4>
+        <p class="mini">
+          <code>/api/clients</code>, <code>/api/clients/[id]</code>,
+          <code>/api/leads</code>, <code>/api/leads/[id]</code>,
+          <code>/api/leads/[id]/activities</code>, <code>/api/leads/[id]/convert</code>,
+          <code>/api/proposals</code>, <code>/api/proposals/[id]</code>,
+          <code>/api/proposals/[id]/accept</code>, <code>/api/invoices</code>,
+          <code>/api/payments</code>, <code>/api/expenses</code>.
+        </p>
+      </div>
+      <div class="card">
+        <h4>Portal and platform</h4>
+        <p class="mini">
+          <code>/api/portal/messages</code>, <code>/api/portal/messages/[id]</code>,
+          <code>/api/portal/milestones/[id]/decision</code>,
+          <code>/api/portal/support</code>, <code>/api/support/[id]</code>,
+          <code>/api/conversations/[id]/messages</code>, <code>/api/knowledge</code>,
+          <code>/api/knowledge/[id]</code>, <code>/api/auth/…</code>,
+          <code>/api/ai/check</code>, <code>/api/ai/models</code>, <code>/api/inngest</code>.
+        </p>
+      </div>
+    </div>
+
+    <h3>The 30 database tables</h3>
+    <p class="mini">
+      <code>clients</code>, <code>users</code>, <code>sessions</code>,
+      <code>agents</code>, <code>tasks</code>, <code>task_dependencies</code>,
+      <code>task_events</code>, <code>projects</code>, <code>project_agents</code>,
+      <code>milestones</code>, <code>deliverables</code>, <code>web_artifacts</code>,
+      <code>project_updates</code>, <code>approvals</code>, <code>leads</code>,
+      <code>lead_activities</code>, <code>proposals</code>, <code>agent_executions</code>,
+      <code>conversations</code>, <code>messages</code>, <code>support_tickets</code>,
+      <code>knowledge_documents</code>, <code>invoices</code>, <code>invoice_items</code>,
+      <code>payments</code>, <code>expenses</code>, <code>workflows</code>,
+      <code>workflow_runs</code>, <code>audit_logs</code>, <code>notifications</code>.
+    </p>
+
+    <div class="note violet">
+      <strong>This file is temporary</strong>
+      It is a personal walkthrough, not part of the application. It was created at the project
+      root as <code>PROJECT_WORKFLOW_GUIDE.html</code> and is not imported or referenced by the
+      build. Download or save it, then delete it from the project when you are done.
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      <strong>Nexa Labs Control Center — Complete Workflow Guide.</strong>
+      Personal, temporary documentation. Last reviewed 4 December 2026.
+    </p>
+    <p>
+      The code is the final source of truth. If a detail here disagrees with the repository,
+      trust the repository and update this guide.
+    </p>
+  </footer>
+
+</main>
+</body>
+</html>
+

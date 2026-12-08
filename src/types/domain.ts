@@ -97,6 +97,32 @@ export const INVOICE_STATUSES = [
 ] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
+/**
+ * Manual invoice statuses an internal user may set directly. `partially_paid`
+ * and `paid` are derived from recorded payments and can never be set by hand.
+ */
+export const MANUAL_INVOICE_STATUSES = ["draft", "sent", "overdue", "void"] as const;
+export type ManualInvoiceStatus = (typeof MANUAL_INVOICE_STATUSES)[number];
+
+export const INVOICE_KINDS = ["standard", "advance", "milestone", "project"] as const;
+export type InvoiceKind = (typeof INVOICE_KINDS)[number];
+
+export const PAYMENT_STATUSES = ["received", "reversed"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const BILLING_ARRANGEMENT_STATUSES = [
+  "draft",
+  "method_requested",
+  "client_responded",
+  "agreed",
+  "closed",
+  "cancelled",
+] as const;
+export type BillingArrangementStatus = (typeof BILLING_ARRANGEMENT_STATUSES)[number];
+
+export const BILLING_MESSAGE_VISIBILITIES = ["internal", "client"] as const;
+export type BillingMessageVisibility = (typeof BILLING_MESSAGE_VISIBILITIES)[number];
+
 export const TICKET_STATUSES = [
   "open",
   "in_progress",
@@ -205,11 +231,32 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
 
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   draft: "Draft",
-  sent: "Sent",
+  sent: "Pending",
   partially_paid: "Partially paid",
   paid: "Paid",
   overdue: "Overdue",
-  void: "Void",
+  void: "Cancelled",
+};
+
+export const INVOICE_KIND_LABELS: Record<InvoiceKind, string> = {
+  standard: "Standard invoice",
+  advance: "Advance payment",
+  milestone: "Milestone billing",
+  project: "Whole project",
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  received: "Received",
+  reversed: "Reversed",
+};
+
+export const BILLING_ARRANGEMENT_STATUS_LABELS: Record<BillingArrangementStatus, string> = {
+  draft: "Draft",
+  method_requested: "Method requested",
+  client_responded: "Client responded",
+  agreed: "Agreed",
+  closed: "Closed",
+  cancelled: "Cancelled",
 };
 
 /**

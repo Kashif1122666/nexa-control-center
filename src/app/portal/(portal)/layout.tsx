@@ -12,6 +12,7 @@ const navItems = [
   { label: "Overview", href: "/portal" },
   { label: "Projects", href: "/portal/projects" },
   { label: "Invoices", href: "/portal/invoices" },
+  { label: "Billing", href: "/portal/billing" },
   { label: "Support", href: "/portal/support" },
   { label: "Messages", href: "/portal/messages" },
 ];

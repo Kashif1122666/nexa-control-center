@@ -11,6 +11,7 @@ import {
   leads,
   messages,
   milestones,
+  paymentMethods,
   payments,
   projectUpdates,
   projects,
@@ -115,6 +116,34 @@ async function seedWorkflows(handle: DbHandle): Promise<void> {
         enabled: workflow.enabled,
       })),
     )
+    .onConflictDoNothing();
+}
+
+/**
+ * Default manually offered payment options. These are coordination labels only:
+ * no bank credentials, card details or gateway tokens are stored.
+ */
+async function seedPaymentMethods(handle: DbHandle): Promise<void> {
+  await handle.db
+    .insert(paymentMethods)
+    .values([
+      {
+        name: "Bank transfer",
+        instructions:
+          "The Nexa Labs finance team shares the receiving account details once an arrangement is agreed.",
+        sortOrder: 10,
+      },
+      {
+        name: "Cash",
+        instructions: "Pay in person and ask for a written receipt.",
+        sortOrder: 20,
+      },
+      {
+        name: "Cheque",
+        instructions: "Cheques are recorded manually when received.",
+        sortOrder: 30,
+      },
+    ])
     .onConflictDoNothing();
 }
 
@@ -427,6 +456,7 @@ export async function seedDatabase(
   await seedAgents(handle);
   await seedAgentProviders(handle);
   await seedWorkflows(handle);
+  await seedPaymentMethods(handle);
   await seedFounder(handle);
 
   if (isDemoEnabled(options?.includeDemoData)) {
