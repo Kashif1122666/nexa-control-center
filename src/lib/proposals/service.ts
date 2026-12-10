@@ -137,6 +137,7 @@ export async function acceptProposalAndCreateProject(
       description: proposal.scope,
       requirements: (proposal.deliverables ?? []).join("\n"),
       status: "planning",
+      paymentStatus: "unpaid",
       startDate: null,
       dueDate: null,
       budget: Number(proposal.price),

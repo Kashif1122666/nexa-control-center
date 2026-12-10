@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -21,15 +22,11 @@ import type {
   ApprovalType,
   ArtifactKind,
   ArtifactStatus,
-  BillingArrangementStatus,
-  BillingMessageVisibility,
   ExecutionStatus,
-  InvoiceKind,
-  InvoiceStatus,
   KnowledgeScope,
   LeadStatus,
   MilestoneStatus,
-  PaymentStatus,
+  ProjectPaymentStatus,
   ProjectStatus,
   ProposalStatus,
   TaskPriority,
@@ -38,6 +35,13 @@ import type {
   UserRole,
   WorkflowRunStatus,
 } from "@/types/domain";
+
+/** Raw bytes for uploaded deliverable files (PostgreSQL `bytea`). */
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType() {
+    return "bytea";
+  },
+});
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -224,6 +228,10 @@ export const projects = pgTable(
     description: text("description").notNull(),
     requirements: text("requirements"),
     status: text("status").$type<ProjectStatus>().default("planning").notNull(),
+    paymentStatus: text("payment_status")
+      .$type<ProjectPaymentStatus>()
+      .default("unpaid")
+      .notNull(),
     startDate: timestamp("start_date", { withTimezone: true }),
     dueDate: timestamp("due_date", { withTimezone: true }),
     budget: numeric("budget", { precision: 12, scale: 2 }),
@@ -286,6 +294,10 @@ export const deliverables = pgTable(
     title: text("title").notNull(),
     description: text("description"),
     fileUrl: text("file_url"),
+    fileName: text("file_name"),
+    fileMimeType: text("file_mime_type"),
+    fileSize: integer("file_size"),
+    fileData: bytea("file_data"),
     status: text("status").default("draft").notNull(),
     clientVisible: boolean("client_visible").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -548,232 +560,6 @@ export const knowledgeDocuments = pgTable(
   (table) => [
     index("knowledge_scope_idx").on(table.scope),
     index("knowledge_client_idx").on(table.clientId),
-  ],
-);
-
-export const invoices = pgTable(
-  "invoices",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    clientId: uuid("client_id")
-      .notNull()
-      .references(() => clients.id, { onDelete: "cascade" }),
-    projectId: uuid("project_id").references(() => projects.id, {
-      onDelete: "set null",
-    }),
-    milestoneId: uuid("milestone_id").references(() => milestones.id, {
-      onDelete: "set null",
-    }),
-    number: text("number").notNull(),
-    status: text("status").$type<InvoiceStatus>().default("draft").notNull(),
-    kind: text("kind").$type<InvoiceKind>().default("standard").notNull(),
-    issueDate: timestamp("issue_date", { withTimezone: true }).defaultNow().notNull(),
-    dueDate: timestamp("due_date", { withTimezone: true }),
-    description: text("description"),
-    paymentTerms: text("payment_terms"),
-    subtotal: numeric("subtotal", { precision: 12, scale: 2 }).default("0").notNull(),
-    discount: numeric("discount", { precision: 12, scale: 2 }).default("0").notNull(),
-    tax: numeric("tax", { precision: 12, scale: 2 }).default("0").notNull(),
-    total: numeric("total", { precision: 12, scale: 2 }).default("0").notNull(),
-    currency: text("currency").default("USD").notNull(),
-    notes: text("notes"),
-    ...timestamps,
-  },
-  (table) => [
-    uniqueIndex("invoices_number_unique").on(table.number),
-    index("invoices_client_idx").on(table.clientId),
-    index("invoices_status_idx").on(table.status),
-    index("invoices_milestone_idx").on(table.milestoneId),
-  ],
-);
-
-export const invoiceItems = pgTable(
-  "invoice_items",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    invoiceId: uuid("invoice_id")
-      .notNull()
-      .references(() => invoices.id, { onDelete: "cascade" }),
-    description: text("description").notNull(),
-    quantity: numeric("quantity", { precision: 12, scale: 2 }).default("1").notNull(),
-    unitPrice: numeric("unit_price", { precision: 12, scale: 2 }).notNull(),
-    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
-  },
-  (table) => [index("invoice_items_invoice_idx").on(table.invoiceId)],
-);
-
-export const payments = pgTable(
-  "payments",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    invoiceId: uuid("invoice_id")
-      .notNull()
-      .references(() => invoices.id, { onDelete: "cascade" }),
-    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
-    currency: text("currency").default("USD").notNull(),
-    method: text("method").notNull(),
-    reference: text("reference"),
-    status: text("status").$type<PaymentStatus>().default("received").notNull(),
-    notes: text("notes"),
-    clientDescription: text("client_description"),
-    paidAt: timestamp("paid_at", { withTimezone: true }).defaultNow().notNull(),
-    recordedById: uuid("recorded_by_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    reversedById: uuid("reversed_by_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    reversedAt: timestamp("reversed_at", { withTimezone: true }),
-    reversalReason: text("reversal_reason"),
-    idempotencyKey: text("idempotency_key"),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    index("payments_invoice_idx").on(table.invoiceId),
-    index("payments_status_idx").on(table.status),
-    index("payments_paid_at_idx").on(table.paidAt),
-    uniqueIndex("payments_invoice_idempotency_unique")
-      .on(table.invoiceId, table.idempotencyKey)
-      .where(sql`${table.idempotencyKey} IS NOT NULL`),
-  ],
-);
-
-/**
- * Manually configured payment options offered to clients (bank transfer,
- * cash, …). No card numbers, bank credentials or gateway tokens are stored here
- * — only a human-readable name and instructions.
- */
-export const paymentMethods = pgTable(
-  "payment_methods",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    name: text("name").notNull(),
-    instructions: text("instructions"),
-    isActive: boolean("is_active").default(true).notNull(),
-    sortOrder: integer("sort_order").default(0).notNull(),
-    createdById: uuid("created_by_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    ...timestamps,
-  },
-  (table) => [
-    uniqueIndex("payment_methods_name_unique").on(sql`lower(${table.name})`),
-    index("payment_methods_active_idx").on(table.isActive),
-  ],
-);
-
-/**
- * A payment arrangement is the negotiated record around (or before) an
- * invoice: agreed amount, currency, terms, due date and the method the client
- * selected. It is deliberately separate from `payments`; selecting a method
- * never records money.
- */
-export const billingArrangements = pgTable(
-  "billing_arrangements",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    clientId: uuid("client_id")
-      .notNull()
-      .references(() => clients.id, { onDelete: "cascade" }),
-    projectId: uuid("project_id").references(() => projects.id, {
-      onDelete: "set null",
-    }),
-    invoiceId: uuid("invoice_id").references(() => invoices.id, {
-      onDelete: "set null",
-    }),
-    milestoneId: uuid("milestone_id").references(() => milestones.id, {
-      onDelete: "set null",
-    }),
-    title: text("title").notNull(),
-    status: text("status")
-      .$type<BillingArrangementStatus>()
-      .default("draft")
-      .notNull(),
-    amount: numeric("amount", { precision: 12, scale: 2 }),
-    currency: text("currency").default("USD").notNull(),
-    paymentTerms: text("payment_terms"),
-    dueDate: timestamp("due_date", { withTimezone: true }),
-    /** Snapshot of the methods offered when the client was asked. */
-    offeredMethods: jsonb("offered_methods")
-      .$type<Array<{ id: string; name: string; instructions?: string | null }>>()
-      .default(sql`'[]'::jsonb`)
-      .notNull(),
-    selectedMethodId: uuid("selected_method_id").references(() => paymentMethods.id, {
-      onDelete: "set null",
-    }),
-    selectedMethodLabel: text("selected_method_label"),
-    clientResponse: text("client_response"),
-    internalNotes: text("internal_notes"),
-    agreedAt: timestamp("agreed_at", { withTimezone: true }),
-    createdById: uuid("created_by_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    ...timestamps,
-  },
-  (table) => [
-    index("billing_arrangements_client_idx").on(table.clientId),
-    index("billing_arrangements_invoice_idx").on(table.invoiceId),
-    index("billing_arrangements_project_idx").on(table.projectId),
-    index("billing_arrangements_status_idx").on(table.status),
-  ],
-);
-
-export const billingMessages = pgTable(
-  "billing_messages",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    arrangementId: uuid("arrangement_id")
-      .notNull()
-      .references(() => billingArrangements.id, { onDelete: "cascade" }),
-    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
-    authorRole: text("author_role").$type<"internal" | "client">().notNull(),
-    visibility: text("visibility")
-      .$type<BillingMessageVisibility>()
-      .default("client")
-      .notNull(),
-    body: text("body").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [index("billing_messages_arrangement_idx").on(table.arrangementId)],
-);
-
-/**
- * Immutable billing timeline. Client-visible events never contain internal
- * notes; `previousValues`/`newValues` hold the fields that actually changed.
- */
-export const billingEvents = pgTable(
-  "billing_events",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    clientId: uuid("client_id")
-      .notNull()
-      .references(() => clients.id, { onDelete: "cascade" }),
-    projectId: uuid("project_id").references(() => projects.id, {
-      onDelete: "set null",
-    }),
-    invoiceId: uuid("invoice_id").references(() => invoices.id, {
-      onDelete: "set null",
-    }),
-    paymentId: uuid("payment_id").references(() => payments.id, {
-      onDelete: "set null",
-    }),
-    arrangementId: uuid("arrangement_id").references(() => billingArrangements.id, {
-      onDelete: "set null",
-    }),
-    action: text("action").notNull(),
-    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
-    actorRole: text("actor_role"),
-    previousValues: jsonb("previous_values").$type<Record<string, unknown>>(),
-    newValues: jsonb("new_values").$type<Record<string, unknown>>(),
-    note: text("note"),
-    clientVisible: boolean("client_visible").default(false).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    index("billing_events_client_idx").on(table.clientId),
-    index("billing_events_invoice_idx").on(table.invoiceId),
-    index("billing_events_arrangement_idx").on(table.arrangementId),
-    index("billing_events_created_idx").on(table.createdAt),
   ],
 );
 

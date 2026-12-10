@@ -38,10 +38,10 @@ export const TOOL_CATALOG = [
     description: "Read proposal drafts and status.",
   },
   {
-    id: "invoices.read",
-    label: "Read invoices",
+    id: "project_payments.read",
+    label: "Read project payments",
     kind: "read" as const,
-    description: "Read invoice and payment status.",
+    description: "Read the paid / not paid status of projects.",
   },
   {
     id: "analytics.read",
@@ -68,13 +68,6 @@ export const TOOL_CATALOG = [
     kind: "external" as const,
     requiresApproval: true,
     description: "Not implemented. Requires approval and a deployment integration.",
-  },
-  {
-    id: "payments.execute",
-    label: "Execute a payment",
-    kind: "external" as const,
-    requiresApproval: true,
-    description: "Not implemented. Requires approval and a payment provider.",
   },
 ] as const;
 

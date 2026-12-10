@@ -11,8 +11,6 @@ export const dynamic = "force-dynamic";
 const navItems = [
   { label: "Overview", href: "/portal" },
   { label: "Projects", href: "/portal/projects" },
-  { label: "Invoices", href: "/portal/invoices" },
-  { label: "Billing", href: "/portal/billing" },
   { label: "Support", href: "/portal/support" },
   { label: "Messages", href: "/portal/messages" },
 ];
@@ -66,7 +64,7 @@ export default async function PortalLayout({
         {children}
       </main>
       <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-[11px] text-zinc-600 md:px-6">
-        Nexa Labs client portal · You can only see your own projects, invoices and messages.
+        Nexa Labs client portal · You can only see your own projects, deliverables and messages.
       </footer>
     </div>
   );

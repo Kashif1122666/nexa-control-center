@@ -50,10 +50,10 @@ export const workflowDefinitions: WorkflowDefinition[] = [
     enabled: true,
   },
   {
-    id: "overdue-invoice-check",
-    name: "Overdue invoice check",
+    id: "unpaid-project-check",
+    name: "Unpaid project check",
     description:
-      "Finds unpaid invoices past their due date and notifies the founder.",
+      "Finds projects that are not marked as paid and notifies the founder.",
     trigger: "cron",
     schedule: "0 10 * * *",
     enabled: true,

@@ -32,8 +32,10 @@ import { computeProjectProgress, nextMilestone } from "@/lib/projects/progress";
 import {
   ARTIFACT_KIND_LABELS,
   ARTIFACT_KINDS,
+  INTERNAL_MILESTONE_STATUSES,
   MILESTONE_LABELS,
-  MILESTONE_STATUSES,
+  PROJECT_PAYMENT_STATUSES,
+  PROJECT_PAYMENT_STATUS_LABELS,
   PROJECT_STATUSES,
   PROJECT_STATUS_LABELS,
   TASK_STATUS_LABELS,
@@ -64,7 +66,17 @@ export default async function ProjectDetailPage({ params }: Props) {
     .orderBy(asc(milestones.position));
 
   const deliverableRows = await db
-    .select()
+    .select({
+      id: deliverables.id,
+      title: deliverables.title,
+      description: deliverables.description,
+      fileUrl: deliverables.fileUrl,
+      fileName: deliverables.fileName,
+      fileSize: deliverables.fileSize,
+      status: deliverables.status,
+      clientVisible: deliverables.clientVisible,
+      createdAt: deliverables.createdAt,
+    })
     .from(deliverables)
     .where(eq(deliverables.projectId, id))
     .orderBy(desc(deliverables.createdAt));
@@ -113,10 +125,10 @@ export default async function ProjectDetailPage({ params }: Props) {
               Client
             </Link>
             <Link
-              href={`/finance?projectId=${project.id}`}
+              href="/finance"
               className={buttonClass("secondary")}
             >
-              Billing
+              Finance
             </Link>
           </>
         }
@@ -124,6 +136,10 @@ export default async function ProjectDetailPage({ params }: Props) {
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
         <StatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />
+        <StatusBadge
+          status={project.paymentStatus}
+          label={PROJECT_PAYMENT_STATUS_LABELS[project.paymentStatus]}
+        />
         <span>· {clientName ?? "Unknown client"}</span>
         <span>· {project.serviceType}</span>
         <span>· Budget {formatCurrency(project.budget)}</span>
@@ -136,7 +152,7 @@ export default async function ProjectDetailPage({ params }: Props) {
           <Card>
             <CardHeader
               title="Milestones"
-              description="Progress is calculated from these statuses."
+              description="Progress is calculated from these statuses. When work is delivered, set a milestone to Awaiting approval: the client approves or rejects it."
             />
             <div className="mt-4">
               <ProgressBar
@@ -176,28 +192,41 @@ export default async function ProjectDetailPage({ params }: Props) {
                         label={MILESTONE_LABELS[milestone.status]}
                       />
                     </div>
-                    <ApiForm
-                      action={`/api/milestones/${milestone.id}`}
-                      method="PATCH"
-                      submitLabel="Update status"
-                      successMessage="Milestone updated."
-                      variant="secondary"
-                      className="mt-3 flex flex-wrap items-end gap-2 space-y-0"
-                    >
-                      <div className="w-44">
-                        <select
-                          name="status"
-                          defaultValue={milestone.status}
-                          className={inputClass}
-                        >
-                          {MILESTONE_STATUSES.map((status) => (
-                            <option key={status} value={status}>
-                              {MILESTONE_LABELS[status]}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </ApiForm>
+                    {["approved", "completed"].includes(milestone.status) ? (
+                      <p className="mt-3 text-xs text-emerald-300/80">
+                        Approved by the client. This milestone can no longer be changed by the
+                        team.
+                      </p>
+                    ) : (
+                      <ApiForm
+                        action={`/api/milestones/${milestone.id}`}
+                        method="PATCH"
+                        submitLabel="Update status"
+                        successMessage="Milestone updated."
+                        variant="secondary"
+                        className="mt-3 flex flex-wrap items-end gap-2 space-y-0"
+                      >
+                        <div className="w-44">
+                          <select
+                            name="status"
+                            defaultValue={
+                              INTERNAL_MILESTONE_STATUSES.includes(
+                                milestone.status as (typeof INTERNAL_MILESTONE_STATUSES)[number],
+                              )
+                                ? milestone.status
+                                : "in_progress"
+                            }
+                            className={inputClass}
+                          >
+                            {INTERNAL_MILESTONE_STATUSES.map((status) => (
+                              <option key={status} value={status}>
+                                {MILESTONE_LABELS[status]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </ApiForm>
+                    )}
                   </li>
                 ))}
               </ol>
@@ -359,7 +388,7 @@ export default async function ProjectDetailPage({ params }: Props) {
           <Card>
             <CardHeader
               title="Deliverables"
-              description="Files are referenced by URL; no upload service is connected."
+              description="Upload the finished work. Clients can download it from their portal."
             />
             <ApiForm
               action="/api/deliverables"
@@ -367,15 +396,17 @@ export default async function ProjectDetailPage({ params }: Props) {
               successMessage="Deliverable added."
               resetOnSuccess
               variant="secondary"
+              multipart
               className="mt-4"
             >
               <input type="hidden" name="projectId" value={project.id} />
+              <input type="hidden" name="clientVisible" value="true" />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Title">
                   <input name="title" required minLength={2} className={inputClass} />
                 </Field>
                 <Field label="Status">
-                  <select name="status" className={inputClass} defaultValue="draft">
+                  <select name="status" className={inputClass} defaultValue="delivered">
                     <option value="draft">Draft</option>
                     <option value="review">In review</option>
                     <option value="approved">Approved</option>
@@ -386,7 +417,26 @@ export default async function ProjectDetailPage({ params }: Props) {
               <Field label="Description">
                 <input name="description" className={inputClass} />
               </Field>
-              <Field label="File URL">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Milestone (optional)">
+                  <select name="milestoneId" className={inputClass} defaultValue="">
+                    <option value="">No milestone</option>
+                    {milestoneRows.map((milestone) => (
+                      <option key={milestone.id} value={milestone.id}>
+                        {milestone.position}. {milestone.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="File" hint="Up to 10 MB.">
+                  <input
+                    name="file"
+                    type="file"
+                    className="block w-full text-sm text-zinc-400 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-800 file:px-3 file:py-2 file:text-sm file:text-zinc-200 hover:file:bg-zinc-700"
+                  />
+                </Field>
+              </div>
+              <Field label="Or link to a file" hint="Optional if you uploaded a file above.">
                 <input name="fileUrl" type="url" className={inputClass} placeholder="https://…" />
               </Field>
             </ApiForm>
@@ -396,16 +446,26 @@ export default async function ProjectDetailPage({ params }: Props) {
                 {deliverableRows.map((deliverable) => (
                   <li
                     key={deliverable.id}
-                    className="flex items-center justify-between gap-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-3 text-sm"
                   >
                     <div>
                       <p className="text-zinc-300">{deliverable.title}</p>
                       <p className="text-xs text-zinc-600">
-                        {deliverable.fileUrl ?? "No file"} ·{" "}
+                        {deliverable.fileName ?? deliverable.fileUrl ?? "No file"} ·{" "}
                         {formatRelative(deliverable.createdAt)}
                       </p>
                     </div>
-                    <Badge tone="blue">{deliverable.status}</Badge>
+                    <div className="flex items-center gap-3">
+                      {(deliverable.fileName || deliverable.fileUrl) && (
+                        <a
+                          href={`/api/deliverables/${deliverable.id}/download`}
+                          className="text-xs text-blue-400 hover:text-blue-300"
+                        >
+                          Download
+                        </a>
+                      )}
+                      <Badge tone="blue">{deliverable.status}</Badge>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -429,6 +489,19 @@ export default async function ProjectDetailPage({ params }: Props) {
                   {PROJECT_STATUSES.map((status) => (
                     <option key={status} value={status}>
                       {PROJECT_STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Payment" hint="Simple paid / not paid. No partial payments.">
+                <select
+                  name="paymentStatus"
+                  className={inputClass}
+                  defaultValue={project.paymentStatus}
+                >
+                  {PROJECT_PAYMENT_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {PROJECT_PAYMENT_STATUS_LABELS[status]}
                     </option>
                   ))}
                 </select>

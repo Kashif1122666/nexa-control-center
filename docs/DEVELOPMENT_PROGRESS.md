@@ -553,3 +553,20 @@ with a real artifact pipeline.
 - `npm run typecheck`: passed.
 - `npm run lint`: passed.
 - `npm run build`: passed.
+
+## 2026-12-10 — Payments simplified, client approval and file delivery
+
+- Removed the invoice, payment, payment-method and billing-arrangement system.
+  Payment is now one `payment_status` (`unpaid` / `paid`) per project, toggled
+  from the finance page or the project page. There is no partial payment,
+  pre-payment or payment gateway. Expenses remain.
+- Milestone approval belongs to the client: the team can only set
+  `pending`, `in_progress`, `awaiting_approval` or `blocked`. The client
+  approves or rejects an `awaiting_approval` milestone from the portal, and the
+  decision is recorded in `approvals` plus a client-visible project update.
+- Deliverables now support real file uploads stored in PostgreSQL (`bytea`,
+  10 MB limit) with scoped download routes for staff and clients. Published web
+  pages can also be downloaded as standalone HTML from the portal.
+- Migration: `drizzle/0004_simplify_payments_and_client_delivery.sql`.
+- Sections above that describe invoices, payments or billing arrangements are
+  historical and no longer reflect the code.

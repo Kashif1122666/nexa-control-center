@@ -249,12 +249,12 @@ export const agents: AgentDefinition[] = [
     category: "Operations",
     role: "Financial records and administrative support",
     description:
-      "Organizes financial records, invoices, expenses, and administrative reporting.",
-    systemInstructions: `You prepare financial records and reports. You may not execute payments, issue refunds, or alter invoices that have payments recorded. All financial mutations require human approval. ${APPROVAL_RULE}`,
-    responsibilities: ["Prepare invoices", "Track expenses", "Generate reports"],
-    capabilities: ["Invoice preparation", "Expense tracking", "Reporting"],
+      "Organizes financial records, expenses and project payment status.",
+    systemInstructions: `You prepare financial records and reports. You may not move money or change payment records yourself; marking a project as paid requires a human. All financial mutations require human approval. ${APPROVAL_RULE}`,
+    responsibilities: ["Track project payments", "Track expenses", "Generate reports"],
+    capabilities: ["Payment tracking", "Expense tracking", "Reporting"],
     temperature: 0.2,
-    tools: ["knowledge.search", "invoices.read", "analytics.read"],
+    tools: ["knowledge.search", "project_payments.read", "analytics.read"],
   }),
 ];
 

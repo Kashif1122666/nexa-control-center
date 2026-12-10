@@ -32,7 +32,7 @@ export default async function PortalLoginPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl md:p-8">
           <h1 className="text-xl font-semibold">Welcome back</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Track your projects, review deliverables and manage invoices.
+            Track your projects, review and download deliverables, and approve finished work.
           </p>
 
           <div className="mt-6">

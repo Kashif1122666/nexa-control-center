@@ -15,7 +15,11 @@ import { getDb } from "@/db/client";
 import { clients, milestones, projects } from "@/db/schema";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { computeProjectProgress } from "@/lib/projects/progress";
-import { PROJECT_STATUS_LABELS, type MilestoneStatus } from "@/types/domain";
+import {
+  PROJECT_PAYMENT_STATUS_LABELS,
+  PROJECT_STATUS_LABELS,
+  type MilestoneStatus,
+} from "@/types/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +77,7 @@ export default async function ProjectsPage() {
                 <Th>Project</Th>
                 <Th>Client</Th>
                 <Th>Status</Th>
+                <Th>Payment</Th>
                 <Th>Progress</Th>
                 <Th>Budget</Th>
                 <Th>Due</Th>
@@ -99,6 +104,12 @@ export default async function ProjectsPage() {
                       <StatusBadge
                         status={project.status}
                         label={PROJECT_STATUS_LABELS[project.status]}
+                      />
+                    </Td>
+                    <Td>
+                      <StatusBadge
+                        status={project.paymentStatus}
+                        label={PROJECT_PAYMENT_STATUS_LABELS[project.paymentStatus]}
                       />
                     </Td>
                     <Td className="w-48">

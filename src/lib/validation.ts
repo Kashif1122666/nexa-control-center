@@ -5,13 +5,10 @@ import {
   AGENT_STATUSES,
   APPROVAL_STATUSES,
   ARTIFACT_KINDS,
-  BILLING_ARRANGEMENT_STATUSES,
-  BILLING_MESSAGE_VISIBILITIES,
-  INVOICE_KINDS,
   KNOWLEDGE_SCOPES,
   LEAD_STATUSES,
-  MANUAL_INVOICE_STATUSES,
   MILESTONE_STATUSES,
+  PROJECT_PAYMENT_STATUSES,
   PROJECT_STATUSES,
   PROPOSAL_STATUSES,
   TASK_PRIORITIES,
@@ -69,12 +66,6 @@ const optionalUuid = z
   .union([z.string().uuid(), z.literal(""), z.null()])
   .transform((value) => (typeof value === "string" && value ? value : null))
   .optional();
-
-const currencyCode = z
-  .string()
-  .trim()
-  .transform((value) => value.toUpperCase())
-  .pipe(z.string().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code"));
 
 export const agentUpdateSchema = z.object({
   name: trimmed.min(2).max(120).optional(),
@@ -229,13 +220,30 @@ export const projectCreateSchema = z.object({
   description: trimmed.min(10).max(10000),
   requirements: nullableString,
   status: z.enum(PROJECT_STATUSES).default("planning"),
+  paymentStatus: z.enum(PROJECT_PAYMENT_STATUSES).default("unpaid"),
   startDate: optionalDate,
   dueDate: optionalDate,
   budget: z.coerce.number().min(0).max(1_000_000_000).nullable().optional(),
   agentIds: stringList,
 });
 
-export const projectUpdateSchema = projectCreateSchema.partial().omit({ clientId: true });
+/**
+ * Explicit partial schema. Deriving it with `.partial()` would keep the
+ * defaults from the create schema, so a PATCH for one field would silently
+ * reset the others (for example payment status resetting the project status).
+ */
+export const projectUpdateSchema = z.object({
+  name: trimmed.min(3).max(200).optional(),
+  serviceType: trimmed.min(2).max(120).optional(),
+  description: trimmed.min(10).max(10000).optional(),
+  requirements: nullableString,
+  status: z.enum(PROJECT_STATUSES).optional(),
+  paymentStatus: z.enum(PROJECT_PAYMENT_STATUSES).optional(),
+  startDate: optionalDate,
+  dueDate: optionalDate,
+  budget: z.coerce.number().min(0).max(1_000_000_000).nullable().optional(),
+  agentIds: stringList,
+});
 
 export const milestoneCreateSchema = z.object({
   projectId: z.string().uuid(),
@@ -247,7 +255,14 @@ export const milestoneCreateSchema = z.object({
   clientVisible: z.boolean().default(true),
 });
 
-export const milestoneUpdateSchema = milestoneCreateSchema.partial().omit({ projectId: true });
+export const milestoneUpdateSchema = z.object({
+  title: trimmed.min(2).max(200).optional(),
+  description: nullableString,
+  position: z.coerce.number().int().min(0).max(1000).optional(),
+  status: z.enum(MILESTONE_STATUSES).optional(),
+  dueDate: optionalDate,
+  clientVisible: z.boolean().optional(),
+});
 
 export const milestoneDecisionSchema = z.object({
   decision: z.enum(["approve", "request_revision"]),
@@ -268,153 +283,6 @@ export const deliverableCreateSchema = z.object({
   fileUrl: optionalUrl,
   status: z.enum(["draft", "review", "approved", "delivered"]).default("draft"),
   clientVisible: z.boolean().default(true),
-});
-
-export const invoiceItemSchema = z.object({
-  description: trimmed.min(2).max(500),
-  quantity: z.coerce.number().positive().max(10000),
-  unitPrice: z.coerce.number().min(0).max(1_000_000_000),
-});
-
-export const invoiceCreateSchema = z
-  .object({
-    clientId: z.string().uuid(),
-    projectId: optionalUuid,
-    milestoneId: optionalUuid,
-    number: nullableString,
-    status: z.enum(["draft", "sent"]).default("draft"),
-    kind: z.enum(INVOICE_KINDS).default("standard"),
-    issueDate: optionalDate,
-    dueDate: optionalDate,
-    description: nullableString,
-    paymentTerms: nullableString,
-    tax: z.coerce.number().min(0).max(1_000_000_000).default(0),
-    discount: z.coerce.number().min(0).max(1_000_000_000).default(0),
-    currency: currencyCode.default("USD"),
-    notes: nullableString,
-    items: z.array(invoiceItemSchema).min(1).max(100).optional(),
-    // Legacy single-line fields kept so older callers keep working.
-    itemDescription: trimmed.min(2).max(500).optional(),
-    itemQuantity: z.coerce.number().positive().max(10000).optional(),
-    itemUnitPrice: z.coerce.number().min(0).max(1_000_000_000).optional(),
-  })
-  .transform((value) => {
-    const items = value.items?.length
-      ? value.items
-      : value.itemDescription && value.itemUnitPrice !== undefined
-        ? [
-            {
-              description: value.itemDescription,
-              quantity: value.itemQuantity ?? 1,
-              unitPrice: value.itemUnitPrice,
-            },
-          ]
-        : [];
-    return { ...value, items };
-  })
-  .refine((value) => value.items.length > 0, {
-    message: "At least one line item is required.",
-    path: ["items"],
-  });
-
-export const invoiceUpdateSchema = z.object({
-  status: z
-    .union([z.enum(MANUAL_INVOICE_STATUSES), z.literal(""), z.null()])
-    .transform((value) => (value === "" || value === null ? undefined : value))
-    .optional(),
-  dueDate: optionalDate,
-  description: nullableString,
-  paymentTerms: nullableString,
-  notes: nullableString,
-});
-
-export const paymentCreateSchema = z.object({
-  invoiceId: z.string().uuid(),
-  amount: z.coerce.number().positive().max(1_000_000_000),
-  currency: currencyCode.optional(),
-  method: trimmed.min(2).max(80),
-  reference: nullableString,
-  paidAt: optionalDate,
-  notes: nullableString,
-  clientDescription: nullableString,
-  idempotencyKey: nullableString,
-});
-
-export const paymentReverseSchema = z.object({
-  reason: trimmed.min(3).max(500),
-});
-
-export const paymentMethodCreateSchema = z.object({
-  name: trimmed.min(2).max(80),
-  instructions: nullableString,
-  sortOrder: z.coerce.number().int().min(0).max(1000).default(0),
-});
-
-export const paymentMethodUpdateSchema = z.object({
-  name: trimmed.min(2).max(80).optional(),
-  instructions: nullableString,
-  isActive: z.boolean().optional(),
-  sortOrder: z.coerce.number().int().min(0).max(1000).optional(),
-});
-
-export const arrangementCreateSchema = z.object({
-  clientId: z.string().uuid(),
-  projectId: optionalUuid,
-  invoiceId: optionalUuid,
-  milestoneId: optionalUuid,
-  title: trimmed.min(3).max(200),
-  amount: z.coerce.number().min(0).max(1_000_000_000).nullable().optional(),
-  currency: currencyCode.default("USD"),
-  paymentTerms: nullableString,
-  dueDate: optionalDate,
-  internalNotes: nullableString,
-  offeredMethodIds: z.array(z.string().uuid()).max(50).default([]),
-});
-
-export const arrangementUpdateSchema = z.object({
-  title: trimmed.min(3).max(200).optional(),
-  amount: z.coerce.number().min(0).max(1_000_000_000).nullable().optional(),
-  currency: currencyCode.optional(),
-  paymentTerms: nullableString,
-  dueDate: optionalDate,
-  internalNotes: nullableString,
-  selectedMethodId: optionalUuid,
-  selectedMethodLabel: nullableString,
-  clientResponse: nullableString,
-  offeredMethodIds: z.array(z.string().uuid()).max(50).optional(),
-  status: z
-    .union([z.enum(BILLING_ARRANGEMENT_STATUSES), z.literal(""), z.null()])
-    .transform((value) => (value === "" || value === null ? undefined : value))
-    .optional(),
-});
-
-export const arrangementRequestSchema = z.object({
-  offeredMethodIds: z.array(z.string().uuid()).max(50).default([]),
-  message: nullableString,
-});
-
-export const arrangementMessageSchema = z.object({
-  body: trimmed.min(1).max(5000),
-  visibility: z.enum(BILLING_MESSAGE_VISIBILITIES).default("client"),
-});
-
-export const portalArrangementResponseSchema = z
-  .object({
-    selectedMethodId: optionalUuid,
-    customMethod: trimmed.max(120).optional().nullable(),
-    response: trimmed.max(5000).optional().nullable(),
-  })
-  .refine(
-    (value) => Boolean(value.selectedMethodId || value.customMethod || value.response),
-    { message: "Choose a method, ask for another option, or write a reply." },
-  )
-  .refine((value) => !(value.selectedMethodId && value.customMethod), {
-    message: "Choose one offered method or request a custom one, not both.",
-    path: ["customMethod"],
-  });
-
-export const portalArrangementMessageSchema = z.object({
-  body: trimmed.min(1).max(5000),
 });
 
 export const expenseCreateSchema = z.object({

@@ -1,11 +1,10 @@
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 
 import { getDb, getDatabaseMode } from "@/db/client";
 import {
   agents,
   approvals,
   clients,
-  invoices,
   leads,
   projects,
   tasks,
@@ -179,50 +178,33 @@ async function systemHealthCheck() {
   };
 }
 
-async function overdueInvoiceCheck() {
+async function unpaidProjectCheck() {
   const db = await getDb();
-  const overdue = await db
+  const unpaid = await db
     .select({
-      id: invoices.id,
-      number: invoices.number,
-      total: invoices.total,
-      currency: invoices.currency,
-      dueDate: invoices.dueDate,
+      id: projects.id,
+      name: projects.name,
+      clientId: projects.clientId,
+      budget: projects.budget,
     })
-    .from(invoices)
-    .where(
-      and(
-        lte(invoices.dueDate, new Date()),
-        inArray(invoices.status, ["sent", "partially_paid", "overdue"]),
-      ),
-    )
+    .from(projects)
+    .where(eq(projects.paymentStatus, "unpaid"))
     .limit(100);
 
-  if (overdue.length > 0) {
-    await db
-      .update(invoices)
-      .set({ status: "overdue", updatedAt: new Date() })
-      .where(
-        inArray(
-          invoices.id,
-          overdue.map((invoice) => invoice.id),
-        ),
-      );
-
+  if (unpaid.length > 0) {
     await notifyFounders({
-      title: "Overdue invoices",
-      body: `${overdue.length} invoice${overdue.length === 1 ? "" : "s"} are past due.`,
+      title: "Unpaid projects",
+      body: `${unpaid.length} project${unpaid.length === 1 ? " is" : "s are"} not marked as paid.`,
       href: "/finance",
     });
   }
 
   return {
-    count: overdue.length,
-    invoices: overdue.map((invoice) => ({
-      id: invoice.id,
-      number: invoice.number,
-      total: invoice.total,
-      currency: invoice.currency,
+    count: unpaid.length,
+    projects: unpaid.map((project) => ({
+      id: project.id,
+      name: project.name,
+      budget: project.budget,
     })),
   };
 }
@@ -235,7 +217,7 @@ const handlers: Record<
   "lead-follow-up-reminders": leadFollowUpReminders,
   "project-deadline-check": projectDeadlineCheck,
   "system-health-check": systemHealthCheck,
-  "overdue-invoice-check": overdueInvoiceCheck,
+  "unpaid-project-check": unpaidProjectCheck,
 };
 
 /**

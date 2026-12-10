@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import { getDb, getDatabaseMode } from "@/db/client";
 import {
@@ -8,9 +8,7 @@ import {
   auditLogs,
   clients,
   expenses,
-  invoices,
   notifications,
-  payments,
   projects,
   tasks,
   users,
@@ -50,6 +48,8 @@ export async function getDashboardData(userId: string) {
       total: sql<number>`count(*)::int`,
       active: sql<number>`count(*) filter (where ${projects.status} in ('planning', 'in_progress', 'awaiting_client'))::int`,
       completed: sql<number>`count(*) filter (where ${projects.status} = 'completed')::int`,
+      paid: sql<number>`count(*) filter (where ${projects.paymentStatus} = 'paid')::int`,
+      unpaid: sql<number>`count(*) filter (where ${projects.paymentStatus} = 'unpaid')::int`,
     })
     .from(projects);
 
@@ -57,30 +57,9 @@ export async function getDashboardData(userId: string) {
     .select({ total: sql<number>`count(*)::int` })
     .from(clients);
 
-  const [revenueRow] = await db
-    .select({ total: sql<string>`coalesce(sum(${payments.amount}), 0)::text` })
-    .from(payments);
-
   const [expenseRow] = await db
     .select({ total: sql<string>`coalesce(sum(${expenses.amount}), 0)::text` })
     .from(expenses);
-
-  const paidTotals = db
-    .select({
-      invoiceId: payments.invoiceId,
-      paid: sql<string>`sum(${payments.amount})`.as("paid"),
-    })
-    .from(payments)
-    .groupBy(payments.invoiceId)
-    .as("paid_totals");
-
-  const [outstandingRow] = await db
-    .select({
-      total: sql<string>`coalesce(sum(greatest(${invoices.total} - coalesce(${paidTotals.paid}, 0), 0)), 0)::text`,
-    })
-    .from(invoices)
-    .leftJoin(paidTotals, eq(paidTotals.invoiceId, invoices.id))
-    .where(inArray(invoices.status, ["sent", "partially_paid", "overdue"]));
 
   const [approvalCount] = await db
     .select({ pending: sql<number>`count(*)::int` })
@@ -182,12 +161,18 @@ export async function getDashboardData(userId: string) {
         failed: 0,
         completed: 0,
       },
-    projects: projectCounts ?? { total: 0, active: 0, completed: 0 },
+    projects: projectCounts ?? {
+      total: 0,
+      active: 0,
+      completed: 0,
+      paid: 0,
+      unpaid: 0,
+    },
     clients: clientCount?.total ?? 0,
     finance: {
-      revenue: revenueRow?.total ?? "0",
       expenses: expenseRow?.total ?? "0",
-      outstanding: outstandingRow?.total ?? "0",
+      paidProjects: projectCounts?.paid ?? 0,
+      unpaidProjects: projectCounts?.unpaid ?? 0,
     },
     approvals: approvalCount?.pending ?? 0,
     workflows:

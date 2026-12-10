@@ -95,10 +95,15 @@ async function submitJson(
   method: string,
   payload: unknown,
 ): Promise<ApiResponse> {
+  const isFormData = payload instanceof FormData;
   const response = await fetch(action, {
     method,
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
+    ...(isFormData
+      ? { body: payload }
+      : {
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
   });
 
   let json: ApiResponse = {};
@@ -131,6 +136,7 @@ export function ApiForm({
   className,
   variant = "primary",
   confirmMessage,
+  multipart = false,
 }: {
   action: string;
   method?: "POST" | "PATCH" | "PUT" | "DELETE";
@@ -143,6 +149,8 @@ export function ApiForm({
   className?: string;
   variant?: "primary" | "secondary" | "danger" | "success";
   confirmMessage?: string;
+  /** Send the form as multipart/form-data (needed for file uploads). */
+  multipart?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -156,7 +164,11 @@ export function ApiForm({
     setPending(true);
 
     try {
-      await submitJson(action, method, formDataToObject(form));
+      await submitJson(
+        action,
+        method,
+        multipart ? new FormData(form) : formDataToObject(form),
+      );
       toast.push({ title: successMessage, tone: "success" });
 
       if (resetOnSuccess) form.reset();

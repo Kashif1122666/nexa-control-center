@@ -5,14 +5,11 @@ import {
   agents as agentsTable,
   clients,
   conversations,
-  invoices,
   knowledgeDocuments,
   leadActivities,
   leads,
   messages,
   milestones,
-  paymentMethods,
-  payments,
   projectUpdates,
   projects,
   proposals,
@@ -119,34 +116,6 @@ async function seedWorkflows(handle: DbHandle): Promise<void> {
     .onConflictDoNothing();
 }
 
-/**
- * Default manually offered payment options. These are coordination labels only:
- * no bank credentials, card details or gateway tokens are stored.
- */
-async function seedPaymentMethods(handle: DbHandle): Promise<void> {
-  await handle.db
-    .insert(paymentMethods)
-    .values([
-      {
-        name: "Bank transfer",
-        instructions:
-          "The Nexa Labs finance team shares the receiving account details once an arrangement is agreed.",
-        sortOrder: 10,
-      },
-      {
-        name: "Cash",
-        instructions: "Pay in person and ask for a written receipt.",
-        sortOrder: 20,
-      },
-      {
-        name: "Cheque",
-        instructions: "Cheques are recorded manually when received.",
-        sortOrder: 30,
-      },
-    ])
-    .onConflictDoNothing();
-}
-
 async function seedFounder(handle: DbHandle): Promise<void> {
   const existing = await handle.db
     .select({ id: users.id })
@@ -241,6 +210,7 @@ async function seedDemoData(handle: DbHandle): Promise<void> {
       requirements:
         "Responsive marketing site, case-study templates, CMS for the Northwind team, analytics.",
       status: "in_progress",
+      paymentStatus: "unpaid",
       startDate: daysFromNow(-24),
       dueDate: daysFromNow(24),
       budget: "9600.00",
@@ -343,32 +313,6 @@ async function seedDemoData(handle: DbHandle): Promise<void> {
     clientVisible: true,
   });
 
-  const [invoice] = await handle.db
-    .insert(invoices)
-    .values({
-      clientId: client.id,
-      projectId: project.id,
-      number: "INV-1001",
-      status: "partially_paid",
-      issueDate: daysFromNow(-14),
-      dueDate: daysFromNow(7),
-      subtotal: "4800.00",
-      tax: "0.00",
-      total: "4800.00",
-      currency: "USD",
-      notes: "Development sample invoice.",
-    })
-    .returning({ id: invoices.id });
-
-  if (invoice) {
-    await handle.db.insert(payments).values({
-      invoiceId: invoice.id,
-      amount: "2400.00",
-      method: "bank_transfer",
-      reference: "SAMPLE-PAYMENT-1",
-    });
-  }
-
   await handle.db.insert(knowledgeDocuments).values({
     title: "Northwind Studio brand notes",
     category: "Client",
@@ -456,7 +400,6 @@ export async function seedDatabase(
   await seedAgents(handle);
   await seedAgentProviders(handle);
   await seedWorkflows(handle);
-  await seedPaymentMethods(handle);
   await seedFounder(handle);
 
   if (isDemoEnabled(options?.includeDemoData)) {

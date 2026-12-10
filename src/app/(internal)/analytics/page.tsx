@@ -30,10 +30,6 @@ export default async function AnalyticsPage() {
     1,
     ...data.executionsByDay.map((day) => day.total),
   );
-  const maxRevenue = Math.max(
-    1,
-    ...data.revenueByMonth.map((month) => Number(month.total)),
-  );
 
   return (
     <div>
@@ -103,25 +99,19 @@ export default async function AnalyticsPage() {
 
         <Card>
           <CardHeader
-            title="Revenue by month"
-            description="Recorded payments over the last six months."
+            title="Project payments"
+            description="Simple paid / not paid per project."
           />
-          {data.revenueByMonth.length === 0 ? (
+          {data.projectsByPaymentStatus.length === 0 ? (
             <p className="mt-5 text-sm text-zinc-500">
-              No payments recorded. Revenue appears here once payments are entered.
+              No projects yet. Payment status appears here once projects exist.
             </p>
           ) : (
-            <div className="mt-5 flex h-48 items-end gap-3">
-              {data.revenueByMonth.map((month) => (
-                <div key={month.month} className="flex flex-1 flex-col items-center gap-1">
-                  <div
-                    className="w-full rounded-t bg-gradient-to-t from-emerald-600 to-emerald-400"
-                    style={{
-                      height: `${(Number(month.total) / maxRevenue) * 100}%`,
-                    }}
-                    title={`${month.month}: ${formatCurrency(month.total)}`}
-                  />
-                  <span className="text-[10px] text-zinc-600">{month.month}</span>
+            <div className="mt-5 space-y-2">
+              {data.projectsByPaymentStatus.map((row) => (
+                <div key={row.status} className="flex items-center justify-between text-sm">
+                  <span className="capitalize text-zinc-400">{row.status}</span>
+                  <span className="text-zinc-200">{row.count}</span>
                 </div>
               ))}
             </div>
@@ -251,7 +241,7 @@ export default async function AnalyticsPage() {
         <div className="mt-6">
           <EmptyState
             title="Not enough data yet"
-            description="This page fills in as agents execute tasks, clients are added and payments are recorded."
+            description="This page fills in as agents execute tasks, clients are added and projects are delivered."
           />
         </div>
       )}

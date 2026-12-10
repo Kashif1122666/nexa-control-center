@@ -30,35 +30,27 @@ export function toneForStatus(status: string): Tone {
     case "won":
     case "active":
     case "resolved":
-    case "received":
-    case "agreed":
       return "green";
     case "idle":
     case "in_progress":
     case "assigned":
-    case "sent":
     case "contacted":
     case "qualified":
-    case "client_responded":
       return "blue";
     case "awaiting_approval":
     case "pending":
     case "awaiting_client":
-    case "partially_paid":
+    case "unpaid":
     case "meeting_scheduled":
     case "negotiation":
-    case "method_requested":
       return "amber";
     case "error":
     case "failed":
     case "rejected":
-    case "overdue":
     case "lost":
     case "urgent":
     case "blocked":
-    case "reversed":
     case "cancelled":
-    case "void":
       return "red";
     case "paused":
     case "on_hold":

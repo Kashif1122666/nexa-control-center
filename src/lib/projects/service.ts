@@ -14,7 +14,11 @@ import type { AuthUser } from "@/lib/auth/session";
 import { ApiError } from "@/lib/http";
 import { templateForService } from "@/lib/projects/progress";
 import type { ProjectCreateInput } from "@/lib/validation";
-import type { MilestoneStatus, ProjectStatus } from "@/types/domain";
+import {
+  INTERNAL_MILESTONE_STATUSES,
+  type MilestoneStatus,
+  type ProjectStatus,
+} from "@/types/domain";
 
 export async function createProject(
   input: ProjectCreateInput,
@@ -38,6 +42,7 @@ export async function createProject(
       description: input.description,
       requirements: input.requirements ?? null,
       status: input.status,
+      paymentStatus: input.paymentStatus,
       startDate: input.startDate ? new Date(input.startDate) : null,
       dueDate: input.dueDate ? new Date(input.dueDate) : null,
       budget: input.budget === null || input.budget === undefined ? null : input.budget.toFixed(2),
@@ -96,6 +101,7 @@ export async function updateProject(
   if (input.description !== undefined) patch.description = input.description;
   if (input.requirements !== undefined) patch.requirements = input.requirements;
   if (input.status !== undefined) patch.status = input.status;
+  if (input.paymentStatus !== undefined) patch.paymentStatus = input.paymentStatus;
   if (input.startDate !== undefined) {
     patch.startDate = input.startDate ? new Date(input.startDate) : null;
   }
@@ -188,9 +194,26 @@ export async function updateMilestone(
   if (input.description !== undefined) patch.description = input.description;
   if (input.position !== undefined) patch.position = input.position;
   if (input.status !== undefined) {
+    if (
+      !INTERNAL_MILESTONE_STATUSES.includes(
+        input.status as (typeof INTERNAL_MILESTONE_STATUSES)[number],
+      )
+    ) {
+      throw new ApiError(
+        403,
+        "CLIENT_DECISION_REQUIRED",
+        "Only the client can approve or reject a milestone. Set it to Awaiting approval once the work is delivered.",
+      );
+    }
+    if (existing.status === "approved") {
+      throw new ApiError(
+        409,
+        "MILESTONE_ALREADY_APPROVED",
+        "This milestone was approved by the client and can no longer be changed here.",
+      );
+    }
     patch.status = input.status;
-    patch.completedAt =
-      input.status === "completed" || input.status === "approved" ? new Date() : null;
+    patch.completedAt = null;
   }
   if (input.dueDate !== undefined) {
     patch.dueDate = input.dueDate ? new Date(input.dueDate) : null;
@@ -202,6 +225,13 @@ export async function updateMilestone(
     .set(patch)
     .where(eq(milestones.id, id))
     .returning();
+
+  if (input.status === "awaiting_approval") {
+    await db
+      .update(projects)
+      .set({ status: "awaiting_client", updatedAt: new Date() })
+      .where(eq(projects.id, existing.projectId));
+  }
 
   await recordAudit({
     actor,
@@ -248,6 +278,10 @@ export async function createDeliverable(
     title: string;
     description?: string | null;
     fileUrl?: string | null;
+    fileName?: string | null;
+    fileMimeType?: string | null;
+    fileSize?: number | null;
+    fileData?: Uint8Array | null;
     status?: string;
     clientVisible?: boolean;
   },
@@ -262,6 +296,10 @@ export async function createDeliverable(
       title: input.title,
       description: input.description ?? null,
       fileUrl: input.fileUrl ?? null,
+      fileName: input.fileName ?? null,
+      fileMimeType: input.fileMimeType ?? null,
+      fileSize: input.fileSize ?? null,
+      fileData: input.fileData ?? null,
       status: input.status ?? "draft",
       clientVisible: input.clientVisible ?? true,
     })

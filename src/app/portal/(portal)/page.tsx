@@ -10,9 +10,12 @@ import {
   ProgressBar,
 } from "@/components/ui/card";
 import { requireClientUser } from "@/lib/auth/guards";
-import { formatCurrency, formatRelative } from "@/lib/format";
+import { formatRelative } from "@/lib/format";
 import { getPortalOverview } from "@/lib/portal/service";
-import { PROJECT_STATUS_LABELS } from "@/types/domain";
+import {
+  PROJECT_PAYMENT_STATUS_LABELS,
+  PROJECT_STATUS_LABELS,
+} from "@/types/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +34,7 @@ export default async function PortalOverviewPage() {
       <PageHeader
         eyebrow="Welcome"
         title={data.client.name}
-        description="Your live project status, invoices and updates from Nexa Labs."
+        description="Your live project status, payments and updates from Nexa Labs."
         actions={
           <Link href="/portal/messages" className={buttonClass("primary")}>
             Message the team
@@ -41,8 +44,14 @@ export default async function PortalOverviewPage() {
 
       <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Active projects" value={data.projects.filter(({ project }) => !["completed", "cancelled"].includes(project.status)).length} />
-        <Metric label="Outstanding balance" value={formatCurrency(data.outstanding)} />
-        <Metric label="Open tickets" value={data.openTickets} />
+        <Metric
+          label="Projects paid"
+          value={data.projects.filter(({ project }) => project.paymentStatus === "paid").length}
+        />
+        <Metric
+          label="Payment pending"
+          value={data.projects.filter(({ project }) => project.paymentStatus !== "paid").length}
+        />
         <Metric label="Awaiting your approval" value={awaiting.length} />
       </section>
 
@@ -109,10 +118,16 @@ export default async function PortalOverviewPage() {
                       </Link>
                       <p className="text-xs text-zinc-600">{project.serviceType}</p>
                     </div>
-                    <StatusBadge
-                      status={project.status}
-                      label={PROJECT_STATUS_LABELS[project.status]}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge
+                        status={project.paymentStatus}
+                        label={PROJECT_PAYMENT_STATUS_LABELS[project.paymentStatus]}
+                      />
+                      <StatusBadge
+                        status={project.status}
+                        label={PROJECT_STATUS_LABELS[project.status]}
+                      />
+                    </div>
                   </div>
                   <div className="mt-3">
                     <ProgressBar value={progress} />
@@ -145,43 +160,6 @@ export default async function PortalOverviewPage() {
                     <p className="mt-1 text-xs text-zinc-600">
                       {projectName} · {formatRelative(update.createdAt)}
                     </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader
-              title="Billing"
-              description="Invoices issued to your account."
-              action={
-                <Link href="/portal/invoices" className="text-xs text-blue-400 hover:text-blue-300">
-                  Invoices
-                </Link>
-              }
-            />
-            {data.invoices.length === 0 ? (
-              <p className="mt-4 text-sm text-zinc-500">No invoices yet.</p>
-            ) : (
-              <ul className="mt-4 space-y-2">
-                {data.invoices.slice(0, 4).map(({ invoice, paid }) => (
-                  <li
-                    key={invoice.id}
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
-                    <div>
-                      <p className="text-zinc-300">{invoice.number}</p>
-                      <p className="text-xs text-zinc-600">
-                        Paid {formatCurrency(paid, invoice.currency)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-zinc-300">
-                        {formatCurrency(invoice.total, invoice.currency)}
-                      </p>
-                      <StatusBadge status={invoice.status} />
-                    </div>
                   </li>
                 ))}
               </ul>

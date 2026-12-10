@@ -6,7 +6,6 @@ import {
   agents,
   approvals,
   leads,
-  payments,
   projects,
   tasks,
 } from "@/db/schema";
@@ -46,6 +45,11 @@ export async function getAnalyticsData() {
     .from(leads)
     .groupBy(leads.status);
 
+  const projectsByPaymentStatus = await db
+    .select({ status: projects.paymentStatus, count: sql<number>`count(*)::int` })
+    .from(projects)
+    .groupBy(projects.paymentStatus);
+
   const executionsByDay = await db
     .select({
       day: sql<string>`to_char(date_trunc('day', ${agentExecutions.startedAt}), 'YYYY-MM-DD')`,
@@ -59,17 +63,6 @@ export async function getAnalyticsData() {
     .where(sql`${agentExecutions.startedAt} >= now() - interval '14 days'`)
     .groupBy(sql`date_trunc('day', ${agentExecutions.startedAt})`)
     .orderBy(sql`date_trunc('day', ${agentExecutions.startedAt})`);
-
-  const revenueByMonth = await db
-    .select({
-      month: sql<string>`to_char(date_trunc('month', ${payments.paidAt}), 'YYYY-MM')`,
-      total: sql<string>`coalesce(sum(${payments.amount}), 0)::text`,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(payments)
-    .where(sql`${payments.paidAt} >= now() - interval '6 months'`)
-    .groupBy(sql`date_trunc('month', ${payments.paidAt})`)
-    .orderBy(sql`date_trunc('month', ${payments.paidAt})`);
 
   const [approvalStats] = await db
     .select({
@@ -108,9 +101,9 @@ export async function getAnalyticsData() {
     agentsByDepartment,
     tasksByStatus,
     projectsByStatus,
+    projectsByPaymentStatus,
     leadsByStatus,
     executionsByDay,
-    revenueByMonth,
     approvalStats: approvalStats ?? {
       total: 0,
       approved: 0,

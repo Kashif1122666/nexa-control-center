@@ -3,8 +3,8 @@
 An internal operating system for an AI-operated digital services company, plus a
 separate, tenant-scoped client portal. The control center manages agents, tasks,
 projects, clients, leads, proposals, finance, knowledge and approvals. The portal
-shows clients only their own real project progress, milestones, invoices,
-messages and support tickets.
+shows clients only their own real project progress, milestones, payment status,
+deliverables, messages and support tickets.
 
 > **Resuming development?** Read [`docs/DEVELOPMENT_PROGRESS.md`](docs/DEVELOPMENT_PROGRESS.md)
 > first. It records the current state, decisions, known gaps and the exact next task.
@@ -149,9 +149,9 @@ self-contained, script-free HTML page:
 
 If an agent has no provider, task execution fails honestly and records the error
 in `agent_executions`; it never returns a fabricated AI response. External
-actions (email, deployment, payments) are listed in the permission catalog but
-are deliberately not executable until a dedicated integration and approval flow
-exist.
+actions (email, deployment) are listed in the permission catalog but are
+deliberately not executable until a dedicated integration and approval flow
+exists. There is no payment gateway by design.
 
 ## Database
 
@@ -173,9 +173,11 @@ applying schema changes.
 - Role-based guards (`founder`, `staff`, `client`) enforced on the server for
   pages and API routes.
 - Every portal query is scoped by the authenticated user's `clientId`; clients
-  cannot read another tenant's project, invoice, message or ticket.
+  cannot read another tenant's project, deliverable, message or ticket.
 - Client-visible flags gate milestones, deliverables and project updates.
-  Draft invoices are not shown in the portal.
+  Uploaded files are served only through scoped download routes.
+- Payment tracking is a single paid / not paid flag per project. There is no
+  partial payment, pre-payment or payment gateway.
 - Same-origin checks protect cookie-authenticated mutations against CSRF.
 - Audit logs record authentication, agent changes, workflow runs, approvals,
   financial changes and portal actions.
@@ -190,9 +192,9 @@ npm test
 
 The suite covers the agent seed model, permissions, task state transitions,
 validation (including partial-update safety), real milestone progress, password
-hashing, agent configuration persistence, portal tenant isolation, draft-invoice
-hiding, and honest handling of missing AI providers. Integration tests use an
-isolated in-memory PGlite database.
+hashing, agent configuration persistence, portal tenant isolation, deliverable
+file storage, and honest handling of missing AI providers. Integration tests use
+an isolated in-memory PGlite database.
 
 CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and a production build
 on every push to `main` and on pull requests.
@@ -209,7 +211,9 @@ Not yet implemented or not verified in this environment:
 
 - Real provider calls (no credentials configured here); failure handling is tested.
 - Inngest scheduling against a live Inngest deployment.
-- Email, payment, deployment and other external-action integrations.
+- Email, deployment and other external-action integrations.
+- Payment gateways are deliberately not integrated: a project is simply marked
+  paid or not paid by the team.
 - A first-class "Order" entity (accepted proposals currently create projects).
 - Password reset / client self-service onboarding.
 - A shared (multi-instance) rate limiter.

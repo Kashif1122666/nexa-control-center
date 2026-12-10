@@ -33,7 +33,6 @@ export default async function DashboardPage() {
       : null;
 
   const configuredProviders = data.providers.filter((provider) => provider.configured);
-  const net = Number(data.finance.revenue) - Number(data.finance.expenses);
 
   return (
     <div>
@@ -97,15 +96,15 @@ export default async function DashboardPage() {
         />
         <Stat label="Clients" value={data.clients} hint="Registered client accounts" href="/clients" />
         <Stat
-          label="Revenue recorded"
-          value={formatCurrency(data.finance.revenue)}
-          hint={`${formatCurrency(data.finance.outstanding)} outstanding`}
+          label="Projects paid"
+          value={data.finance.paidProjects}
+          hint={`${data.finance.unpaidProjects} not paid`}
           href="/finance"
         />
         <Stat
           label="Expenses recorded"
           value={formatCurrency(data.finance.expenses)}
-          hint={`Net ${formatCurrency(net)}`}
+          hint="Company costs"
           href="/finance"
         />
         <Stat

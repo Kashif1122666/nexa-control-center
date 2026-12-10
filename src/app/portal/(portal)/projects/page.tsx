@@ -10,7 +10,10 @@ import {
 import { requireClientUser } from "@/lib/auth/guards";
 import { formatDate } from "@/lib/format";
 import { getPortalOverview } from "@/lib/portal/service";
-import { PROJECT_STATUS_LABELS } from "@/types/domain";
+import {
+  PROJECT_PAYMENT_STATUS_LABELS,
+  PROJECT_STATUS_LABELS,
+} from "@/types/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -48,10 +51,16 @@ export default async function PortalProjectsPage() {
                     {project.serviceType} · Due {formatDate(project.dueDate)}
                   </p>
                 </div>
-                <StatusBadge
-                  status={project.status}
-                  label={PROJECT_STATUS_LABELS[project.status]}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    status={project.paymentStatus}
+                    label={PROJECT_PAYMENT_STATUS_LABELS[project.paymentStatus]}
+                  />
+                  <StatusBadge
+                    status={project.status}
+                    label={PROJECT_STATUS_LABELS[project.status]}
+                  />
+                </div>
               </div>
               <div className="mt-4">
                 <ProgressBar value={progress} />

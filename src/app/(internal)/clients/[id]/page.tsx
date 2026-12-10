@@ -17,10 +17,10 @@ import {
   Th,
 } from "@/components/ui/card";
 import { getDb } from "@/db/client";
-import { clients, invoices, projects, users } from "@/db/schema";
+import { clients, projects, users } from "@/db/schema";
 import { formatCurrency, formatDate } from "@/lib/format";
 import {
-  INVOICE_STATUS_LABELS,
+  PROJECT_PAYMENT_STATUS_LABELS,
   PROJECT_STATUS_LABELS,
 } from "@/types/domain";
 
@@ -40,12 +40,6 @@ export default async function ClientDetailPage({ params }: Props) {
     .from(projects)
     .where(eq(projects.clientId, id))
     .orderBy(desc(projects.createdAt));
-
-  const clientInvoices = await db
-    .select()
-    .from(invoices)
-    .where(eq(invoices.clientId, id))
-    .orderBy(desc(invoices.createdAt));
 
   const portalUsers = await db
     .select({ id: users.id, email: users.email, name: users.name, isActive: users.isActive })
@@ -108,6 +102,7 @@ export default async function ClientDetailPage({ params }: Props) {
                     <tr>
                       <Th>Project</Th>
                       <Th>Status</Th>
+                      <Th>Payment</Th>
                       <Th>Budget</Th>
                       <Th>Due</Th>
                     </tr>
@@ -130,53 +125,14 @@ export default async function ClientDetailPage({ params }: Props) {
                             label={PROJECT_STATUS_LABELS[project.status]}
                           />
                         </Td>
-                        <Td className="text-zinc-400">{formatCurrency(project.budget)}</Td>
-                        <Td className="text-zinc-500">{formatDate(project.dueDate)}</Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </TableWrap>
-              </div>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader
-              title="Invoices"
-              description="Financial records for this client."
-              action={
-                <Link href="/finance" className="text-xs text-blue-400 hover:text-blue-300">
-                  Finance
-                </Link>
-              }
-            />
-            {clientInvoices.length === 0 ? (
-              <p className="mt-4 text-sm text-zinc-500">No invoices for this client.</p>
-            ) : (
-              <div className="mt-4">
-                <TableWrap>
-                  <thead>
-                    <tr>
-                      <Th>Number</Th>
-                      <Th>Total</Th>
-                      <Th>Status</Th>
-                      <Th>Due</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {clientInvoices.map((invoice) => (
-                      <tr key={invoice.id}>
-                        <Td className="text-zinc-200">{invoice.number}</Td>
-                        <Td className="text-zinc-300">
-                          {formatCurrency(invoice.total, invoice.currency)}
-                        </Td>
                         <Td>
                           <StatusBadge
-                            status={invoice.status}
-                            label={INVOICE_STATUS_LABELS[invoice.status]}
+                            status={project.paymentStatus}
+                            label={PROJECT_PAYMENT_STATUS_LABELS[project.paymentStatus]}
                           />
                         </Td>
-                        <Td className="text-zinc-500">{formatDate(invoice.dueDate)}</Td>
+                        <Td className="text-zinc-400">{formatCurrency(project.budget)}</Td>
+                        <Td className="text-zinc-500">{formatDate(project.dueDate)}</Td>
                       </tr>
                     ))}
                   </tbody>
@@ -285,7 +241,7 @@ export default async function ClientDetailPage({ params }: Props) {
             )}
             <p className="mt-4 rounded-lg border border-zinc-800 bg-[#0d0d10] p-3 text-xs text-zinc-500">
               Portal URL: <span className="text-zinc-300">/portal</span>. The client can only
-              read their own projects, invoices, tickets and messages.
+              read their own projects, deliverables, tickets and messages.
             </p>
           </Card>
         </div>

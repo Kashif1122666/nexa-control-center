@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 import { getDb } from "@/db/client";
 import {
@@ -6,10 +6,8 @@ import {
   clients,
   conversations,
   deliverables,
-  invoices,
   messages,
   milestones,
-  payments,
   projectUpdates,
   projects,
   supportTickets,
@@ -17,11 +15,6 @@ import {
 } from "@/db/schema";
 import { recordAudit } from "@/lib/audit";
 import type { AuthUser } from "@/lib/auth/session";
-import {
-  deriveInvoiceStatus,
-  remainingBalanceCents,
-  toCents,
-} from "@/lib/finance/money";
 import { ApiError } from "@/lib/http";
 import { notifyFounders } from "@/lib/notifications";
 import { computeProjectProgress, nextMilestone } from "@/lib/projects/progress";
@@ -86,39 +79,6 @@ export async function getPortalOverview(clientId: string) {
     );
   }
 
-  const invoiceRows = await db
-    .select({
-      id: invoices.id,
-      number: invoices.number,
-      status: invoices.status,
-      total: invoices.total,
-      currency: invoices.currency,
-      dueDate: invoices.dueDate,
-    })
-    .from(invoices)
-    .where(and(eq(invoices.clientId, clientId), ne(invoices.status, "draft")))
-    .orderBy(desc(invoices.createdAt));
-
-  const paidRows = await db
-    .select({
-      invoiceId: payments.invoiceId,
-      paid: sql<string>`sum(${payments.amount})::text`,
-    })
-    .from(payments)
-    .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
-    .where(eq(invoices.clientId, clientId))
-    .groupBy(payments.invoiceId);
-
-  const paidByInvoice = new Map(paidRows.map((row) => [row.invoiceId, row.paid]));
-
-  const outstanding = invoiceRows
-    .filter((invoice) => !["paid", "void", "draft"].includes(invoice.status))
-    .reduce(
-      (sum, invoice) =>
-        sum + Math.max(0, Number(invoice.total) - Number(paidByInvoice.get(invoice.id) ?? 0)),
-      0,
-    );
-
   const updates = await db
     .select({
       update: projectUpdates,
@@ -149,11 +109,6 @@ export async function getPortalOverview(clientId: string) {
         milestoneRows.filter((milestone) => milestone.projectId === project.id),
       ),
     })),
-    invoices: invoiceRows.map((invoice) => ({
-      invoice,
-      paid: paidByInvoice.get(invoice.id) ?? "0",
-    })),
-    outstanding: outstanding.toFixed(2),
     updates,
     openTickets: openTickets.length,
   };
@@ -170,7 +125,17 @@ export async function getPortalProject(clientId: string, projectId: string) {
     .orderBy(milestones.position);
 
   const deliverableRows = await db
-    .select()
+    .select({
+      id: deliverables.id,
+      milestoneId: deliverables.milestoneId,
+      title: deliverables.title,
+      description: deliverables.description,
+      fileUrl: deliverables.fileUrl,
+      fileName: deliverables.fileName,
+      fileSize: deliverables.fileSize,
+      status: deliverables.status,
+      createdAt: deliverables.createdAt,
+    })
     .from(deliverables)
     .where(and(eq(deliverables.projectId, projectId), eq(deliverables.clientVisible, true)))
     .orderBy(desc(deliverables.createdAt));
@@ -240,8 +205,22 @@ export async function decideMilestoneAsClient(input: {
   if (!row) {
     throw new ApiError(404, "MILESTONE_NOT_FOUND", "Milestone not found.");
   }
+  if (row.milestone.status !== "awaiting_approval") {
+    throw new ApiError(
+      409,
+      "MILESTONE_NOT_AWAITING_APPROVAL",
+      "This milestone is not waiting for your approval yet.",
+    );
+  }
 
   const approved = input.decision === "approve";
+  if (!approved && !input.note?.trim()) {
+    throw new ApiError(
+      422,
+      "REVISION_NOTE_REQUIRED",
+      "Explain what should change before rejecting the milestone.",
+    );
+  }
 
   const [updated] = await db
     .update(milestones)
@@ -257,7 +236,7 @@ export async function decideMilestoneAsClient(input: {
     projectId: row.project.id,
     milestoneId: row.milestone.id,
     type: "milestone",
-    title: `${approved ? "Approved" : "Revision requested"}: ${row.milestone.title}`,
+    title: `${approved ? "Approved" : "Rejected"}: ${row.milestone.title}`,
     description: input.note ?? null,
     status: approved ? "approved" : "rejected",
     decidedById: input.actor.id,
@@ -267,26 +246,45 @@ export async function decideMilestoneAsClient(input: {
 
   await db.insert(projectUpdates).values({
     projectId: row.project.id,
-    title: approved ? "Milestone approved by client" : "Client requested a revision",
+    title: approved ? "Milestone approved by client" : "Client rejected the milestone",
     body: approved
       ? `The client approved "${row.milestone.title}".`
-      : `The client requested a revision on "${row.milestone.title}".${
+      : `The client rejected "${row.milestone.title}" and asked for changes.${
           input.note ? ` Note: ${input.note}` : ""
         }`,
     clientVisible: true,
     createdById: input.actor.id,
   });
 
-  if (approved && row.project.status === "awaiting_client") {
+  if (approved) {
+    const remaining = await db
+      .select({ id: milestones.id })
+      .from(milestones)
+      .where(
+        and(
+          eq(milestones.projectId, row.project.id),
+          eq(milestones.clientVisible, true),
+          inArray(milestones.status, [
+            "pending",
+            "in_progress",
+            "awaiting_approval",
+            "blocked",
+          ]),
+        ),
+      )
+      .limit(1);
+
+    await db
+      .update(projects)
+      .set({
+        status: remaining.length === 0 ? "completed" : "in_progress",
+        updatedAt: new Date(),
+      })
+      .where(eq(projects.id, row.project.id));
+  } else if (row.project.status !== "in_progress") {
     await db
       .update(projects)
       .set({ status: "in_progress", updatedAt: new Date() })
-      .where(eq(projects.id, row.project.id));
-  }
-  if (!approved && row.project.status !== "awaiting_client") {
-    await db
-      .update(projects)
-      .set({ status: "awaiting_client", updatedAt: new Date() })
       .where(eq(projects.id, row.project.id));
   }
 
@@ -305,61 +303,6 @@ export async function decideMilestoneAsClient(input: {
   });
 
   return updated;
-}
-
-export async function getPortalInvoices(clientId: string) {
-  const db = await getDb();
-  const rows = await db
-    .select({
-      id: invoices.id,
-      number: invoices.number,
-      status: invoices.status,
-      kind: invoices.kind,
-      issueDate: invoices.issueDate,
-      dueDate: invoices.dueDate,
-      description: invoices.description,
-      paymentTerms: invoices.paymentTerms,
-      subtotal: invoices.subtotal,
-      discount: invoices.discount,
-      tax: invoices.tax,
-      total: invoices.total,
-      currency: invoices.currency,
-      createdAt: invoices.createdAt,
-      updatedAt: invoices.updatedAt,
-    })
-    .from(invoices)
-    .where(and(eq(invoices.clientId, clientId), ne(invoices.status, "draft")))
-    .orderBy(desc(invoices.createdAt));
-
-  const paidRows = await db
-    .select({
-      invoiceId: payments.invoiceId,
-      paid: sql<string>`sum(${payments.amount})::text`,
-    })
-    .from(payments)
-    .innerJoin(invoices, eq(invoices.id, payments.invoiceId))
-    .where(eq(invoices.clientId, clientId))
-    .groupBy(payments.invoiceId);
-
-  const paidByInvoice = new Map(paidRows.map((row) => [row.invoiceId, row.paid]));
-
-  return rows.map((invoice) => {
-    const paid = paidByInvoice.get(invoice.id) ?? "0";
-    const paidCents = toCents(paid);
-    const totalCents = toCents(invoice.total);
-
-    return {
-      invoice,
-      paid,
-      balance: (remainingBalanceCents(totalCents, paidCents) / 100).toFixed(2),
-      derivedStatus: deriveInvoiceStatus({
-        currentStatus: invoice.status,
-        totalCents,
-        paidCents,
-        dueDate: invoice.dueDate,
-      }),
-    };
-  });
 }
 
 export async function createPortalTicket(

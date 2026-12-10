@@ -5,6 +5,8 @@ import {
   agentUpdateSchema,
   knowledgeCreateSchema,
   knowledgeUpdateSchema,
+  milestoneUpdateSchema,
+  projectUpdateSchema,
   taskCreateSchema,
   taskUpdateSchema,
 } from "@/lib/validation";
@@ -156,5 +158,16 @@ describe("knowledgeCreateSchema", () => {
     expect(knowledgeCreateSchema.safeParse({ ...base, scope: "company" }).success).toBe(
       true,
     );
+  });
+});
+
+describe("project and milestone partial updates", () => {
+  it("only returns the field being patched", () => {
+    expect(projectUpdateSchema.parse({ paymentStatus: "paid" })).toEqual({
+      paymentStatus: "paid",
+    });
+    expect(milestoneUpdateSchema.parse({ status: "awaiting_approval" })).toEqual({
+      status: "awaiting_approval",
+    });
   });
 });

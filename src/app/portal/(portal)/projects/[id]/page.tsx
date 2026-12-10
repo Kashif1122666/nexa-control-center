@@ -18,6 +18,7 @@ import { getPortalProject } from "@/lib/portal/service";
 import {
   ARTIFACT_KIND_LABELS,
   MILESTONE_LABELS,
+  PROJECT_PAYMENT_STATUS_LABELS,
   PROJECT_STATUS_LABELS,
 } from "@/types/domain";
 
@@ -53,6 +54,10 @@ export default async function PortalProjectDetailPage({ params }: Props) {
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
         <StatusBadge status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />
+        <StatusBadge
+          status={project.paymentStatus}
+          label={`Payment: ${PROJECT_PAYMENT_STATUS_LABELS[project.paymentStatus]}`}
+        />
         <span>· {project.serviceType}</span>
         <span>· Due {formatDate(project.dueDate)}</span>
       </div>
@@ -62,7 +67,7 @@ export default async function PortalProjectDetailPage({ params }: Props) {
           <Card>
             <CardHeader
               title="Milestones"
-              description="Approve completed work or request a revision. Your decision is recorded."
+              description="When the team delivers a milestone you can approve it or reject it with a note. Only you can approve the finished work."
             />
             <div className="mt-4">
               <ProgressBar value={progress} />
@@ -98,6 +103,9 @@ export default async function PortalProjectDetailPage({ params }: Props) {
 
                     {milestone.status === "awaiting_approval" && (
                       <div className="mt-4 space-y-3 border-t border-zinc-800 pt-4">
+                        <p className="text-xs text-zinc-500">
+                          The team marked this milestone as delivered. Is the work correct?
+                        </p>
                         <ApiForm
                           action={`/api/portal/milestones/${milestone.id}/decision`}
                           submitLabel="Approve milestone"
@@ -107,16 +115,19 @@ export default async function PortalProjectDetailPage({ params }: Props) {
                           className="space-y-2"
                         >
                           <input type="hidden" name="decision" value="approve" />
+                          <Field label="Note (optional)">
+                            <textarea name="note" rows={2} className={inputClass} />
+                          </Field>
                         </ApiForm>
                         <ApiForm
                           action={`/api/portal/milestones/${milestone.id}/decision`}
-                          submitLabel="Request revision"
-                          successMessage="Revision requested."
-                          variant="secondary"
+                          submitLabel="Reject and request changes"
+                          successMessage="Milestone rejected."
+                          variant="danger"
                           className="space-y-2"
                         >
                           <input type="hidden" name="decision" value="request_revision" />
-                          <Field label="What should change?">
+                          <Field label="What is wrong or missing?">
                             <textarea
                               name="note"
                               rows={3}
@@ -172,14 +183,22 @@ export default async function PortalProjectDetailPage({ params }: Props) {
                       <p className="text-sm text-zinc-200">{artifact.title}</p>
                       <Badge tone="blue">{ARTIFACT_KIND_LABELS[artifact.kind]}</Badge>
                     </div>
-                    <a
-                      href={`/s/${artifact.slug}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-block text-xs text-blue-400 hover:text-blue-300"
-                    >
-                      Open page →
-                    </a>
+                    <div className="mt-1 flex flex-wrap gap-3 text-xs">
+                      <a
+                        href={`/s/${artifact.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-400 hover:text-blue-300"
+                      >
+                        Open page →
+                      </a>
+                      <a
+                        href={`/api/portal/artifacts/${artifact.id}/download`}
+                        className="text-zinc-400 hover:text-zinc-200"
+                      >
+                        Download HTML
+                      </a>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -201,16 +220,20 @@ export default async function PortalProjectDetailPage({ params }: Props) {
                     {deliverable.description && (
                       <p className="mt-1 text-xs text-zinc-500">{deliverable.description}</p>
                     )}
-                    {deliverable.fileUrl && (
+                    {deliverable.fileName || deliverable.fileUrl ? (
                       <a
-                        href={deliverable.fileUrl}
-                        target="_blank"
+                        href={
+                          deliverable.fileName
+                            ? `/api/portal/deliverables/${deliverable.id}/download`
+                            : (deliverable.fileUrl ?? "#")
+                        }
+                        target={deliverable.fileName ? undefined : "_blank"}
                         rel="noreferrer"
                         className="mt-1 inline-block text-xs text-blue-400 hover:text-blue-300"
                       >
-                        Open file
+                        {deliverable.fileName ? `Download ${deliverable.fileName}` : "Open file"}
                       </a>
-                    )}
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -222,6 +245,10 @@ export default async function PortalProjectDetailPage({ params }: Props) {
             <dl className="mt-4 space-y-2 text-sm">
               <Row label="Service" value={project.serviceType} />
               <Row label="Status" value={PROJECT_STATUS_LABELS[project.status]} />
+              <Row
+                label="Payment"
+                value={PROJECT_PAYMENT_STATUS_LABELS[project.paymentStatus]}
+              />
               <Row label="Start" value={formatDate(project.startDate)} />
               <Row label="Due" value={formatDate(project.dueDate)} />
             </dl>

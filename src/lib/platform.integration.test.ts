@@ -7,7 +7,6 @@ import {
   agents,
   auditLogs,
   clients,
-  invoices,
   milestones,
   projects,
   tasks,
@@ -18,11 +17,7 @@ import { runTask } from "@/lib/agents/execute";
 import { getAgent, updateAgent } from "@/lib/agents/service";
 import { listArtifacts, listProjectArtifacts } from "@/lib/artifacts/service";
 import { computeProjectProgress } from "@/lib/projects/progress";
-import {
-  getPortalInvoices,
-  getPortalOverview,
-  getPortalProject,
-} from "@/lib/portal/service";
+import { getPortalOverview, getPortalProject } from "@/lib/portal/service";
 
 process.env.PGLITE_DATA_DIR = "memory://";
 process.env.SEED_DEMO_DATA = "true";
@@ -140,29 +135,6 @@ describe("client portal scoping", () => {
     expect(
       after.projects.some((entry) => entry.nextMilestone?.title === "Internal-only milestone"),
     ).toBe(false);
-  });
-
-  it("hides draft invoices from the portal and its totals", async () => {
-    const before = await getPortalOverview(demoClient.id);
-
-    const [draft] = await db
-      .insert(invoices)
-      .values({
-        clientId: demoClient.id,
-        number: "INV-DRAFT-INTEGRATION",
-        status: "draft",
-        subtotal: "999.00",
-        total: "999.00",
-        currency: "USD",
-      })
-      .returning();
-
-    const invoicesForClient = await getPortalInvoices(demoClient.id);
-    expect(invoicesForClient.some((row) => row.invoice.id === draft?.id)).toBe(false);
-
-    const overview = await getPortalOverview(demoClient.id);
-    expect(overview.invoices.some((row) => row.invoice.id === draft?.id)).toBe(false);
-    expect(overview.outstanding).toBe(before.outstanding);
   });
 
   it("refuses to open another client's project", async () => {
