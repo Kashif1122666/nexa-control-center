@@ -158,6 +158,10 @@ exists. There is no payment gateway by design.
 - Default: embedded PGlite at `.data/nexa` (no server required).
 - Production: set `DATABASE_URL` to a PostgreSQL connection string. The same
   Drizzle schema and SQL migrations are used.
+- Demo data is opt-in (`SEED_DEMO_DATA=true`). `npm run db:clean-demo` removes the
+  sample client, project, tasks and lead.
+- A full from-scratch test walkthrough lives in
+  [`docs/TESTING_WORKFLOW.md`](docs/TESTING_WORKFLOW.md).
 - Migrations in `drizzle/` are applied transactionally and tracked in
   `_nexa_migrations` on startup.
 - `npm run db:seed` bootstraps an empty database explicitly.

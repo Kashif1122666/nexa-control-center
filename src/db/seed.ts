@@ -30,9 +30,8 @@ const DEV_CLIENT_PASSWORD = "nexa-dev-client";
 
 function isDemoEnabled(explicit?: boolean): boolean {
   if (explicit !== undefined) return explicit;
-  if (process.env.SEED_DEMO_DATA === "true") return true;
-  if (process.env.SEED_DEMO_DATA === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  // Demo data is opt-in: a fresh install starts with no sample client or tasks.
+  return process.env.SEED_DEMO_DATA === "true";
 }
 
 async function seedAgents(handle: DbHandle): Promise<void> {
