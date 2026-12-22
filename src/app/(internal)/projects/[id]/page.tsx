@@ -428,7 +428,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                     ))}
                   </select>
                 </Field>
-                <Field label="File" hint="Up to 10 MB.">
+                <Field label="File" hint="Up to 4 MB.">
                   <input
                     name="file"
                     type="file"

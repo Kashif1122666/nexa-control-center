@@ -169,6 +169,29 @@ exists. There is no payment gateway by design.
 Never run destructive database commands against production. Back up before
 applying schema changes.
 
+## Deploying to Vercel
+
+1. Import this GitHub repository in Vercel (the Next.js preset is detected).
+2. Add the environment variables from `.env.example` in **Project Settings →
+   Environment Variables**. The important ones:
+   - `DATABASE_URL` (PostgreSQL/Neon, required)
+   - `FOUNDER_EMAIL`, `FOUNDER_PASSWORD`
+   - the AI provider keys you use (`GEMINI_API_KEY`, `OPENAI_API_KEY`, …)
+   - optional: `DATABASE_SSL`, `DATABASE_POOL_MAX`, `INNGEST_EVENT_KEY`,
+     `INNGEST_SIGNING_KEY`
+3. Deploy. The `vercel-build` script runs `npm run db:migrate` and then
+   `next build`, so pending SQL migrations are applied before the app starts.
+4. Sign in at `/login` and add your first client.
+
+Notes for Vercel:
+
+- The embedded PGlite database cannot persist there; `DATABASE_URL` is required
+  and the app fails clearly at runtime without it.
+- Deliverable uploads are capped at 4 MB because Vercel limits serverless
+  request bodies.
+- `SEED_DEMO_DATA` is off by default, so the deployment starts with no sample
+  client or tasks.
+
 ## Security model
 
 - HTTP-only, SameSite=Lax session cookies backed by hashed session tokens in the

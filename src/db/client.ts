@@ -203,6 +203,15 @@ export async function createDbHandle(options?: {
   includeDemoData?: boolean;
 }): Promise<DbHandle> {
   const connectionString = options?.databaseUrl ?? process.env.DATABASE_URL;
+
+  // A serverless deployment has no writable persistent filesystem, so falling
+  // back to the embedded database would silently lose data. Fail clearly.
+  if (!connectionString && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "DATABASE_URL is required in production. Point it at a PostgreSQL database (for example Neon).",
+    );
+  }
+
   const handle = connectionString
     ? await createPostgresHandle(connectionString)
     : await createPgliteHandle();

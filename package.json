@@ -2,6 +2,9 @@
   "name": "nexa-control-center",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--no-node-snapshot next dev -p 3000 -H 127.0.0.1",
     "build": "next build",
@@ -13,6 +16,7 @@
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:clean-demo": "tsx --env-file-if-exists=.env.local scripts/clean-demo.ts",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "vercel-build": "npm run db:migrate && next build",
     "ai:check": "tsx --env-file-if-exists=.env.local scripts/check-ai.ts"
   },
   "dependencies": {

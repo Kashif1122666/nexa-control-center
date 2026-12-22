@@ -5,7 +5,7 @@ import { deliverableCreateSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
 /**
  * Create a deliverable. Accepts either JSON (metadata only, optional URL) or
