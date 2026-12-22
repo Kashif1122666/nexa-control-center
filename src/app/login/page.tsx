@@ -12,11 +12,6 @@ export default async function LoginPage() {
     redirect(isInternalRole(user.role) ? "/" : "/portal");
   }
 
-  const devHint =
-    process.env.NODE_ENV !== "production" && !process.env.FOUNDER_PASSWORD
-      ? "founder@nexalabs.local\nnexa-dev-password"
-      : null;
-
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
@@ -36,7 +31,7 @@ export default async function LoginPage() {
           </p>
 
           <div className="mt-6">
-            <LoginForm devHint={devHint} />
+            <LoginForm />
           </div>
 
           <p className="mt-6 border-t border-zinc-800 pt-4 text-center text-xs text-zinc-500">

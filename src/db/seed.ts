@@ -388,7 +388,7 @@ async function seedDemoData(handle: DbHandle): Promise<void> {
 
   console.info(
     "[db] seeded development sample data (client: Northwind Studio). " +
-      "Set SEED_DEMO_DATA=false to disable.",
+      "Set SEED_DEMO_DATA=false (or run `npm run db:clean-demo`) to remove it.",
   );
 }
 

@@ -7,13 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 
-export function LoginForm({
-  portal = false,
-  devHint,
-}: {
-  portal?: boolean;
-  devHint?: string | null;
-}) {
+export function LoginForm({ portal = false }: { portal?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, setPending] = useState(false);
@@ -102,16 +96,6 @@ export function LoginForm({
       >
         {pending ? "Signing in…" : portal ? "Open client portal" : "Open control center"}
       </button>
-
-      {devHint && (
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-5 text-amber-200/80">
-          <p className="font-semibold text-amber-200">Development credentials</p>
-          <p className="mt-1 whitespace-pre-line">{devHint}</p>
-          <p className="mt-1 text-amber-200/50">
-            Set FOUNDER_PASSWORD / DEMO_CLIENT_PASSWORD before production use.
-          </p>
-        </div>
-      )}
     </form>
   );
 }

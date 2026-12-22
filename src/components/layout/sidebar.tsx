@@ -25,6 +25,8 @@ const groups: Array<{ label: string; items: NavItem[] }> = [
       { label: "Projects", href: "/projects" },
       { label: "Web deliverables", href: "/artifacts" },
       { label: "Clients", href: "/clients" },
+      { label: "Messages", href: "/messages" },
+      { label: "Support", href: "/support" },
       { label: "Leads", href: "/leads" },
       { label: "Proposals", href: "/proposals" },
       { label: "Finance", href: "/finance" },
@@ -107,26 +109,13 @@ function Brand() {
   );
 }
 
-function Footer({
-  name,
-  role,
-  sampleData,
-}: {
-  name: string;
-  role: string;
-  sampleData: boolean;
-}) {
+function Footer({ name, role }: { name: string; role: string }) {
   return (
     <div className="border-t border-zinc-800 pt-4">
       <p className="text-sm font-medium text-zinc-200">{name}</p>
       <p className="mt-0.5 text-xs capitalize text-zinc-500">{role}</p>
       <div className="mt-3 flex items-center justify-between gap-2">
         <LogoutButton />
-        {sampleData && (
-          <span className="rounded border border-amber-500/20 bg-amber-500/5 px-1.5 py-0.5 text-[10px] text-amber-300/70">
-            Sample data
-          </span>
-        )}
       </div>
     </div>
   );
@@ -135,11 +124,9 @@ function Footer({
 export default function Sidebar({
   user,
   pendingApprovals,
-  sampleData,
 }: {
   user: { name: string; role: string };
   pendingApprovals: number;
-  sampleData: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -152,7 +139,7 @@ export default function Sidebar({
           <Navigation pathname={pathname} pendingApprovals={pendingApprovals} />
         </div>
         <div className="mt-6">
-          <Footer name={user.name} role={user.role} sampleData={sampleData} />
+          <Footer name={user.name} role={user.role} />
         </div>
       </aside>
 
@@ -205,7 +192,7 @@ export default function Sidebar({
           />
         </div>
         <div className="mt-6">
-          <Footer name={user.name} role={user.role} sampleData={sampleData} />
+          <Footer name={user.name} role={user.role} />
         </div>
       </aside>
     </>
